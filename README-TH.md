@@ -47,11 +47,10 @@
 
 **มาตรฐานของรุ่นนี้คือใช้ไฟล์ชื่อ `prod.keys` เท่านั้น** — ไม่มีไฟล์คีย์ฝังมาในโปรเจกต์หรือใน EXE (`prod.keys` / `keys.txt` อยู่ใน `.gitignore` และไม่มีใน release assets)
 
-วางไฟล์ `prod.keys` ได้ที่ตำแหน่งใดตำแหน่งหนึ่งต่อไปนี้ (เรียงตามลำดับที่โปรแกรมค้นหา):
-
-1. **โฟลเดอร์เดียวกับ EXE** เช่น `dist\prod.keys` (หรือโฟลเดอร์ release ที่คุณย้าย EXE ไป)
-   - ถ้ารันจาก source: `Interactive ASM Cheats Updater\prod.keys`
-2. `%USERPROFILE%\.switch\prod.keys` (เช่น `C:\Users\DarkEagle\.switch\prod.keys`)
+**ตำแหน่งที่แนะนำคือโฟลเดอร์เดียวกับ EXE** เช่น `dist\prod.keys` (หรือโฟลเดอร์ release ที่คุณย้าย EXE ไป)
+- ถ้ารันจาก source: `Interactive ASM Cheats Updater\prod.keys`
+- โปรแกรมจะค้นหาตามลำดับ: โฟลเดอร์เดียวกับ EXE → `%USERPROFILE%\.switch\prod.keys` → `keys.txt` (legacy)
+- `%USERPROFILE%\.switch\prod.keys` (เช่น `C:\Users\DarkEagle\.switch\prod.keys`) เป็น **ทางเลือกสำรอง** ที่รองรับไว้ตามธรรมเนียมเดิมของ upstream/emulator — **ไม่จำเป็นต้องวาง** ถ้ามี `prod.keys` ข้าง EXE แล้ว โปรแกรมจะใช้ไฟล์ข้าง EXE ก่อน
 
 > `keys.txt` ในโฟลเดอร์แอปยังรองรับเป็น **legacy fallback** เพื่อความเข้ากันได้กับผู้ใช้เวอร์ชันเดิมเท่านั้น ไม่แนะนำและไม่ต้องใช้หากมี `prod.keys`
 

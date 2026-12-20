@@ -388,11 +388,11 @@ localization = {
             },
             "msg_map":
             {
-                "request keys": """['This package requires prod.keys in the application folder (next to the EXE) or %USERPROFILE%\\.switch\\prod.keys. The legacy keys.txt filename is accepted as a fallback only.']""",
+                "request keys": """['Place prod.keys in the application folder (next to the EXE). Optional fallback: %USERPROFILE%\\.switch\\prod.keys. The legacy keys.txt filename is accepted as a fallback only.']""",
                 "required title key version": """[f'Required "titlekek_{hex(masterKeyRev-1)[2:].zfill(2)}" not found in the selected keys file!']""",
                 "required master key version": """[f'Required "master_key_{hex(masterKeyRev-1)[2:].zfill(2)}" not found in the selected keys file!']""",
                 ".nso extraction failed": """['Extracting "main" from game package failed']""",
-                "Unpack Warning": """[f'Unpack "{Path(file_path).suffix}" takes time, please be patient.', 'Place prod.keys in the application folder (next to the EXE) or ~/.switch/prod.keys before use.']""",
+                "Unpack Warning": """[f'Unpack "{Path(file_path).suffix}" takes time, please be patient.', 'Place prod.keys in the application folder (next to the EXE). Optional fallback: %USERPROFILE%\\.switch\\prod.keys.']""",
                 "Extract NCA": """['Extracting NCA from game package ......']""",
                 "Extract ticket": """['Extracting ticket content from .tik ......']""",
                 "Extract main": """['Extracting main file from .nca ......']""",
@@ -478,11 +478,11 @@ localization = {
             },
             "msg_map":
             {
-                "request keys": """['此游戏包需要应用目录（EXE 同目录）下的 prod.keys，或 ~/.switch/prod.keys。旧文件名 keys.txt 仅作为兼容回退。']""",
+                "request keys": """['请将 prod.keys 放在应用目录（EXE 同目录）下；可选回退位置：%USERPROFILE%\\.switch\\prod.keys。旧文件名 keys.txt 仅作为兼容回退。']""",
                 "required title key version": """[f'所选密钥文件中未找到"titlekek_{hex(masterKeyRev-1)[2:].zfill(2)}"!']""",
                 "required master key version": """[f'所选密钥文件中未找到"master_key_{hex(masterKeyRev-1)[2:].zfill(2)}"!']""",
                 ".nso extraction failed": """['从游戏包提取 "main" 文件失败']""",
-                "Unpack Warning": """[f'解包 "{Path(file_path).suffix}" 文件需要一段时间，请耐心等待。', '使用前请将 prod.keys 放在应用目录（EXE 同目录）或 ~/.switch/prod.keys。']""",
+                "Unpack Warning": """[f'解包 "{Path(file_path).suffix}" 文件需要一段时间，请耐心等待。', '请将 prod.keys 放在应用目录（EXE 同目录）下；可选回退位置：%USERPROFILE%\\.switch\\prod.keys。']""",
                 "Extract NCA": """['从游戏包提取NCA文件中......']""",
                 "Extract ticket": """['从.tik获取相关信息中......']""",
                 "Extract main": """['从.nca提取main文件中......']""",
