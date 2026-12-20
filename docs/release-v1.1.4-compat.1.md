@@ -4,11 +4,9 @@
 
 | Asset | SHA-256 |
 |---|---|
-| `main_en.exe` (English UI, Windows x64) | `11eff3f0e98a0cab5b8f989bfb9c9b2c9343cd108ee44e7beaf2153dfaaa14be` |
-| `main_cn.exe` (Chinese UI, Windows x64) | `3c82be1b228dee3ac4d759a211ae2ef09e3bcc4e1df8dbabcfee6baab6486a5a` |
-| `README.md`, `CHANGELOG.md`, `LICENSE`, `nso2elf-MIT.txt`, `SHA256SUMS.txt` | see `SHA256SUMS.txt` |
+| `Code.Updater.for.Nintendo.Switch.v1.1.4-compat.1.zip` | `5de12468d0aaf2ff69f58c325c6a661024dc24f255ec9ed9544d699f7d70267c` |
 
-The EXEs are self-contained and do not require Python. They are unsigned, so Windows SmartScreen may show a warning.
+Extract the archive and run `main_en.exe` (English UI) or `main_cn.exe` (Chinese UI) on 64-bit Windows. The archive contains the `Code Updater for Nintendo Switch v1.1.4-compat.1/` folder with `main_en.exe`, `main_cn.exe`, `README.md`, `CHANGELOG.md`, `LICENSE`, `nso2elf-MIT.txt` and `SHA256SUMS.txt`. The EXEs are self-contained and do not require Python. They are unsigned, so Windows SmartScreen may show a warning. **No key files are included.**
 
 ## Key file (not included)
 

@@ -85,7 +85,7 @@ If you need a Chinese version introduction, please refer [here](https://www.91tv
 
 ### Downloading
 
-Download the Windows builds (`main_en.exe`, `main_cn.exe`) and documentation from the [Releases page](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/releases). The packaged EXEs do not require Python. No key files are included: for encrypted packages (`.nsp`/`.nsz`/`.xci`/`.xcz`), place your own `prod.keys` next to the EXE (recommended) or in `%USERPROFILE%\.switch\prod.keys` (optional fallback). Direct NSO files and `.nup` archives need no keys.
+Download the release archive **`Code.Updater.for.Nintendo.Switch.v1.1.4-compat.1.zip`** from the [Releases page](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/releases), extract it, and run `main_en.exe` (English) or `main_cn.exe` (Chinese) from the extracted folder. The packaged EXEs do not require Python. No key files are included: for encrypted packages (`.nsp`/`.nsz`/`.xci`/`.xcz`), place your own `prod.keys` next to the EXE (recommended) or in `%USERPROFILE%\.switch\prod.keys` (optional fallback). Direct NSO files and `.nup` archives need no keys.
 
 ### Usage
 
