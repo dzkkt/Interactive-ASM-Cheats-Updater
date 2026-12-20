@@ -50,7 +50,7 @@ additional fixes found by source review and real-file testing.
   `--self-test=<report>` and `--verify=<path>` for packaged-build validation.
 - **Tests**: `tests/` with 24 unit tests covering codecs, hash policy, keys,
   NUP, GUI callbacks, helper routing, and packaged-module checks.
-- **Docs**: `README-TH.md`, this changelog, and `licenses/nso2elf-MIT.txt`.
+- **Docs**: this changelog, updated README, release notes, and `licenses/nso2elf-MIT.txt`.
 
 ### Fixed / Changed
 
@@ -86,7 +86,7 @@ additional fixes found by source review and real-file testing.
   app-folder key file as `keys.txt` and bundled an older copy, while this fork
   standardizes on `prod.keys` (application/EXE folder or
   `%USERPROFILE%\.switch\prod.keys`) and keeps `keys.txt` only as a legacy
-  fallback. UI messages and README/README-TH now refer to `prod.keys` and warn
+  fallback. UI messages and the README now refer to `prod.keys` and warn
   that `title.keys` is not a substitute.
 
 ### Validation performed

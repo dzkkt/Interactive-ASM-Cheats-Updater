@@ -1,13 +1,13 @@
 # Code Updater for Nintendo Switch
 
-![DeviceTag](https://img.shields.io/badge/device-switch-red.svg)  ![LanguageTag](https://img.shields.io/badge/language-python3.8+-blue.svg) [![BuildTag](https://img.shields.io/badge/build-passing-success.svg)](https://github.com/zzpong/Interactive-ASM-Cheats-Updater/releases/tag/latest)  ![LicenseTag](https://img.shields.io/badge/license-GPL_3.0-orange.svg)
+![DeviceTag](https://img.shields.io/badge/device-switch-red.svg)  ![LanguageTag](https://img.shields.io/badge/language-python3.9+-blue.svg) [![Compatibility tests](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/actions/workflows/compatibility.yml/badge.svg?branch=Active-Branch)](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/actions/workflows/compatibility.yml)  ![LicenseTag](https://img.shields.io/badge/license-GPL_3.0-orange.svg)
 
 Unlocks your ability of updating ASM codes for Nintendo Switch.
 
 > **Unofficial compatibility fork (`v1.1.4-compat.1`)** maintained by [dzkkst](https://github.com/dzkkst), based on [zzpong v1.1.4](https://github.com/zzpong/Interactive-ASM-Cheats-Updater).
 > Windows EXE downloads and release notes: [GitHub Releases](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/releases). See [CHANGELOG.md](CHANGELOG.md) for the full change list. No key files are distributed.
 
-![image](https://github.com/zzpong/Interactive-ASM-Cheats-Updater/blob/Active-Branch/program_capture.png)
+![image](program_capture.png)
 
 ## Table of Contents
 - [Functions](#functions)
@@ -26,7 +26,7 @@ Unlocks your ability of updating ASM codes for Nintendo Switch.
 
 ## Functions
 
-![image](https://github.com/zzpong/Interactive-ASM-Cheats-Updater/blob/Active-Branch/program_icon.jpg)
+![image](program_icon.jpg)
 
 Now supports:
 - [x] Migrate codes to games from different distribution areas
@@ -60,6 +60,18 @@ This fork combines the NUP v1 loader from [AlexanderGatesDev/Interactive-ASM-Che
 - NSZ 5.x has no published checksum for the newest `master_key_16` (Switch 23.0.0+); the key is still loaded and derived, with an "Unconfirmed" notice in the log. Use a complete `prod.keys` dumped from your console.
 - `main_en.exe` and `main_cn.exe` can be built from the same source with the Windows build script below.
 
+### Validation Status (v1.1.4-compat.1)
+
+- Automated tests: **24/24 passed** on Windows with Python 3.12.5 (`python -m unittest discover -s tests -v`); Windows CI runs the same tests, builds both EXEs and runs `--self-test`.
+- Real-file validation performed during development (not part of CI; game files and keys are not distributed):
+  - `.nsp`: Dragon Quest Monsters – The Withered World update, Hollow Knight Silksong update
+  - `.nsz`: One Piece Pirate Warriors 4
+  - `.xci`: Tomodachi Life: Living the Dream
+  - `.nup`: Mario Tennis Fever (base + update), Pokemon Pokopia (update)
+  - Repository example mains (`main1.0`, `main1.4`) and synthetic raw/LZ4/ZBIC/mixed fixtures
+- Packaged `main_en.exe` and `main_cn.exe` were validated with `--self-test` and real-file `--verify`; both GUI builds launched successfully.
+- **Not validated with real samples:** `.xcz` archives, retail ZBIC-compressed NSOs (ZBIC was validated with synthetic frames and the `zbic` library), loading saved NSO files on retail Switch hardware/emulators, and the inherited macOS build script. Windows EXEs are unsigned, so SmartScreen may warn.
+
 
 ## Quick Start Guide
 
@@ -67,12 +79,13 @@ If you need a Chinese version introduction, please refer [here](https://www.91tv
 
 ### Pre-Requisites
 
-* Windows 10 (:heavy_check_mark:), Windows 7 (:x:), Apple Silicon macOS ([native build](#apple-silicon-macos)), Linux (❓: rebuild required)
-* Built apps do not require a separate Python environment.
+* Windows 10/11 (tested on Windows 11 with the supplied EXE builds); Windows 7 is not supported
+* Apple Silicon macOS ([inherited native build script](#apple-silicon-macos), not independently validated for this release) and Linux (requires rebuilding from source)
+* Built Windows apps do not require a separate Python environment.
 
 ### Downloading
 
-Visit out [releases](https://github.com/zzpong/Interactive-ASM-Cheats-Updater/releases) page or download the [latest](https://github.com/zzpong/Interactive-ASM-Cheats-Updater/releases/tag/latest) version.
+Download the Windows builds (`main_en.exe`, `main_cn.exe`) and documentation from the [Releases page](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/releases). The packaged EXEs do not require Python. No key files are included: for encrypted packages (`.nsp`/`.nsz`/`.xci`/`.xcz`), place your own `prod.keys` next to the EXE (recommended) or in `%USERPROFILE%\.switch\prod.keys` (optional fallback). Direct NSO files and `.nup` archives need no keys.
 
 ### Usage
 
@@ -123,7 +136,7 @@ bash scripts/build-macos-arm64.sh
 open "dist/Interactive ASM Cheats Updater.app"
 ```
 
-The script builds Keystone natively and bundles Python and Tk into the app. Rosetta and UPX are not needed. The macOS app stores logs under `~/Library/Application Support/Interactive ASM Cheats Updater/`. For legacy encrypted packages only, put your own `keys.txt` there or use `~/.switch/prod.keys`. No keys are included in the bundle.
+The script builds Keystone natively and bundles Python and Tk into the app. Rosetta and UPX are not needed. The macOS app stores logs under `~/Library/Application Support/Interactive ASM Cheats Updater/`. For encrypted packages only, put your own `prod.keys` in that application data folder or use `~/.switch/prod.keys`; `keys.txt` is only a legacy fallback. This macOS script is inherited from the AlexanderGatesDev fork and has not been independently validated for this release. No keys are included in the bundle.
 
 ### Usage For Build
 
@@ -156,7 +169,7 @@ python -m PyInstaller --onefile --windowed --name main_cn --icon xcw.ico `
     --hidden-import utilities.NszDecompressor main_cn.py
 ```
 
-`--collect-all keystone` is required because PyInstaller's default analysis does not bundle `keystone.dll` from the keystone-engine wheel. UPX is optional; add `--upx-dir` to the PyInstaller command if you use it. The built EXEs are placed in `dist/`. Copy them anywhere; place your own `prod.keys` next to the EXE (or in `%USERPROFILE%\.switch\prod.keys`) only if you need encrypted NSP/NSZ/XCI/XCZ extraction. NUP archives and direct NSO files do not need keys. No key files are included in builds.
+`--collect-all keystone` is required because PyInstaller's default analysis does not bundle `keystone.dll` from the keystone-engine wheel. UPX is optional; add `--upx-dir` to the PyInstaller command if you use it. The built EXEs are placed in `dist/`. Copy them anywhere; place your own `prod.keys` next to the EXE (recommended; `%USERPROFILE%\.switch\prod.keys` is an optional fallback) only if you need encrypted NSP/NSZ/XCI/XCZ extraction. NUP archives and direct NSO files do not need keys. No key files are included in builds.
 
 #### Run the project from source
 
@@ -181,7 +194,7 @@ python main_en.py
 
 3. Why this application repeating same title over and over again?
 
-    A: This can happen when Capstone fails to recognize the byte patterns. Check that the selected executable and build ID match your cheats. If the problem persists, [create an issue](https://github.com/zzpong/Interactive-ASM-Cheats-Updater/issues/new).
+    A: This can happen when Capstone fails to recognize the byte patterns. Check that the selected executable and build ID match your cheats. If the problem persists, [create an issue](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/issues/new).
 
 4. What does "main file" stand for?
 
@@ -191,7 +204,7 @@ python main_en.py
 
     A: "wing length" represents the number of code lines before and after the target area. Here is the diagram for a better view:
     
-    ![image](https://github.com/zzpong/Interactive-ASM-Cheats-Updater/blob/Active-Branch/wing_length.png)
+    ![image](wing_length.png)
 
 6. What code cave remake brings between version 0.3 and 0.4?
 
@@ -204,13 +217,15 @@ python main_en.py
 
 ## Contributing
 
-Feel free to dive in! [Open an issue](https://github.com/zzpong/Interactive-ASM-Cheats-Updater/issues/new) or [submit PRs](https://github.com/zzpong/Interactive-ASM-Cheats-Updater/pulls).
+Feel free to dive in! For this fork, [open an issue](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/issues/new) or [submit PRs](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/pulls). The original upstream project is [zzpong/Interactive-ASM-Cheats-Updater](https://github.com/zzpong/Interactive-ASM-Cheats-Updater).
 
-Thank you for your contribution:
+Thank you to the upstream contributors:
 
 <a href="https://github.com/zzpong/Interactive-ASM-Cheats-Updater/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=zzpong/Interactive-ASM-Cheats-Updater" />
 </a>
+
+Additional compatibility work in this fork builds on [Eiffel2018/Interactive-ASM-Cheats-Updater](https://github.com/Eiffel2018/Interactive-ASM-Cheats-Updater) (ZBIC/LZ4 NSO, NSZ 5 keys, nso2elf) and [AlexanderGatesDev/Interactive-ASM-Cheats-Updater](https://github.com/AlexanderGatesDev/Interactive-ASM-Cheats-Updater) (NUP v1 loader, UI improvements).
 
 ## Credits
 

@@ -1,0 +1,78 @@
+# v1.1.4-compat.1 — Unofficial compatibility build (ZBIC/LZ4 NSO, NSZ 5 keys, NUP v1)
+
+> **Unofficial fork** maintained by [dzkkst](https://github.com/dzkkst), based on [zzpong/Interactive-ASM-Cheats-Updater](https://github.com/zzpong/Interactive-ASM-Cheats-Updater) v1.1.4 (GPL-3.0). This is not an official zzpong release. No key files are included in this release.
+
+## Downloads
+
+| Asset | SHA-256 |
+|---|---|
+| `main_en.exe` (English UI, Windows x64) | `11eff3f0e98a0cab5b8f989bfb9c9b2c9343cd108ee44e7beaf2153dfaaa14be` |
+| `main_cn.exe` (Chinese UI, Windows x64) | `3c82be1b228dee3ac4d759a211ae2ef09e3bcc4e1df8dbabcfee6baab6486a5a` |
+| `README.md`, `CHANGELOG.md`, `LICENSE`, `licenses/nso2elf-MIT.txt`, `SHA256SUMS.txt` | see `SHA256SUMS.txt` |
+
+The EXEs are self-contained and do not require Python. They are unsigned, so Windows SmartScreen may show a warning.
+
+## Key file (not included)
+
+Place your own `prod.keys` in the **same folder as the EXE** (recommended), e.g. `main_en.exe` + `prod.keys`. An optional fallback is `%USERPROFILE%\.switch\prod.keys`; the legacy filename `keys.txt` in the application folder is still accepted only as a fallback. Do **not** substitute `title.keys`. No keys are included in the repository, EXEs or release assets.
+
+The upstream application hardcoded the app-folder key name as `keys.txt` and bundled an older `keys.txt` (master keys up to 13). This fork standardizes on `prod.keys` and removes bundled keys from the repository and releases.
+
+## What's changed in this version
+
+### NSO0 decoding (Switch firmware 22.0.0+ / ZBIC)
+- In-memory decoding of raw, LZ4 and ZBIC-compressed NSO0 segments, including mixed compressed/uncompressed segments and zero-size segments.
+- Correct flag handling: only bits 0..2 mean compression; `ExecuteOnlyMemory` (bit 6), `UseZbicCompression` (bit 7) and hash-check bits 3..5 are handled separately.
+- Bounded input/decoded sizes, segment overlap/bounds validation, fast `lz4.block` path with pure-Python fallback, `zbic==1.0.1.post1` for ZBIC.
+- Legacy `nsnsotool.exe` is no longer required.
+
+### NSO SHA-256 policy and SaveNSO
+- Loading verifies SHA-256 strictly for hash-flagged segments by default.
+- If an externally edited NSO has stale header hashes, the GUI asks for confirmation before loading; accepting skips verification for that file and recalculates all hashes on save.
+- `SaveNSO` writes a separate **uncompressed NSO0** with all three hash-check flags enabled (`0x38`) and fresh SHA-256 digests, preserving Build ID, segment RVAs, module name, BSS and `ExecuteOnlyMemory`. The input file is never modified. Output matches `nso2elf --recalc-hashes` / the original tool's validated hash guarantees.
+
+### NUP v1 archives
+- Reads unencrypted NUP v1 archives (`NUP\x01`) with raw or zstd `exefs/main`.
+- Validates superblock, TOC SHA-256, bounds and per-file SHA-256.
+- Base/update selection dialog; ignores addons/DLC, requires no keys, reads only the selected executable and never modifies the NUP.
+
+### Keys, NSZ 5 and package extraction
+- `nsz>=5.0.0,<6`; key lookup order: application-folder `prod.keys` -> `~/.switch/prod.keys` -> legacy `keys.txt`.
+- Normalized key names (case, UTF-8 BOM, comments, conflicting duplicates); clear diagnostics naming missing/invalid key names (never key values); NSZ stdout captured safely for windowed EXEs (`sys.stdout=None`).
+- Lazy NSZ imports with sanitized `sys.argv` so NSZ's import-time parser does not consume app arguments.
+- Fixed XCI ticket lookup (recursive, case-insensitive), suffix-case handling for package factory, `.nca` path handling, and error/stdout restoration.
+- **Packaging fix:** `utilities.NszDecompressor` is now bundled in the frozen EXEs (`--hidden-import utilities.NszDecompressor` + self-test check), fixing `ModuleNotFoundError` on `.nsz`/`.xcz` extraction.
+- Keystone DLL is bundled via `--collect-all keystone`; `zbic` and NSZ submodules are collected as well.
+
+### UI, build and dependencies
+- Lazy `GamePackage` initialization (app starts without keys), temporary icon extraction, SaveNSO cancel/error handling, error dialogs.
+- `main_en.py` / `main_cn.py` entry points, `scripts/build-windows.ps1`, package self-test `--self-test=<report>` and `--verify=<path>`.
+- Dependencies: `nsz>=5.0.0,<6`, `zbic==1.0.1.post1`, `lz4>=4.3,<5`, `zstandard>=0.22`, `cryptography>=51.0.1,<52`; removed unused `chardet`.
+- Removed upstream's bundled `keys.txt` from the repository; `.gitignore` excludes `prod.keys`, `keys.txt`, `*.keys`, `dist/`, `build/`.
+
+## Validation performed
+
+- Unit tests: **24/24 passed** on Windows with Python 3.12.5.
+- Real-file validation during development (real files/keys are not distributed):
+  - `.nsp`: Dragon Quest Monsters – The Withered World update; Hollow Knight Silksong update
+  - `.nsz`: One Piece Pirate Warriors 4
+  - `.xci`: Tomodachi Life: Living the Dream
+  - `.nup`: Mario Tennis Fever (base + update); Pokemon Pokopia (update)
+  - Repository example mains (`main1.0`, `main1.4`) and synthetic raw/LZ4/ZBIC/mixed fixtures
+- Packaged `main_en.exe` and `main_cn.exe`: `--self-test` passed; real-file `--verify` passed for the `.nsp`, `.nsz`, `.xci` and `.nup` files above (exit 0). Both GUI builds launched successfully.
+- GitHub Actions (`compatibility.yml`): Windows Python 3.12 tests, EXE build and packaged `--self-test` smoke test (synthetic only; no keys or game files).
+
+## Known limitations / not validated
+
+- No real `.xcz` sample was available for testing (shares the XCI container and NCZ decompressor paths validated separately).
+- All real-game NSO samples tested were LZ4-compressed; retail ZBIC NSOs were not available and were validated with synthetic frames and the `zbic` library only.
+- Saved uncompressed NSO0 output was verified with strict re-parsing and SHA-256 checks, but was not loaded on retail Switch hardware or an emulator.
+- `nsz` 5.0.0 has no published CRC32 checksum for `master_key_16` (Switch 23.0.0+); the key is loaded and derived with an `Unconfirmed` notice in the log.
+- The inherited Apple Silicon macOS build script was not independently validated for this release.
+
+## Credits / License
+
+- Upstream: [zzpong/Interactive-ASM-Cheats-Updater](https://github.com/zzpong/Interactive-ASM-Cheats-Updater) (GPL-3.0).
+- ZBIC/LZ4 NSO and modern NSZ key work: [Eiffel2018/Interactive-ASM-Cheats-Updater](https://github.com/Eiffel2018/Interactive-ASM-Cheats-Updater) and [Eiffel2018/nso2elf](https://github.com/Eiffel2018/nso2elf) (MIT notice in `licenses/nso2elf-MIT.txt`, adapted from HY-Leung/nso2elf).
+- NUP v1 reader and UI refactor: [AlexanderGatesDev/Interactive-ASM-Cheats-Updater](https://github.com/AlexanderGatesDev/Interactive-ASM-Cheats-Updater).
+- Libraries: Keystone Engine, Capstone Engine, NSZ (nicoboss), zbic (kinnay), lz4, zstandard, cryptography.
