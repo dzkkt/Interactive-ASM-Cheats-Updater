@@ -82,6 +82,12 @@ additional fixes found by source review and real-file testing.
 - **Keys hygiene**: removed the stale upstream `keys.txt` from the repository
   working tree; added `prod.keys`, `keys.txt`, `*.keys`, `dist/`, `build/` to
   `.gitignore`. No key files are included in commits, builds or release assets.
+- **Key filename guidance**: clarified that upstream v1.1.4 hardcoded the
+  app-folder key file as `keys.txt` and bundled an older copy, while this fork
+  standardizes on `prod.keys` (application/EXE folder or
+  `%USERPROFILE%\.switch\prod.keys`) and keeps `keys.txt` only as a legacy
+  fallback. UI messages and README/README-TH now refer to `prod.keys` and warn
+  that `title.keys` is not a substitute.
 
 ### Validation performed
 

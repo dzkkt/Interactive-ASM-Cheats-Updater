@@ -56,6 +56,7 @@ This fork combines the NUP v1 loader from [AlexanderGatesDev/Interactive-ASM-Che
 - **SaveNSO writes a separate, uncompressed NSO0** with all three hash-check flags enabled (`0x38`) and fresh SHA-256 digests (matching `nso2elf --recalc-hashes` and the original tool's validated output), preserving Build ID, segment RVAs, module name, BSS and `ExecuteOnlyMemory`. The input file is never modified.
 - **NUP v1 archives** (unencrypted) are supported with base/update selection; a NUP can be loaded on both sides to choose different versions.
 - **Key file handling** prefers `prod.keys` in the application folder, then `~/.switch/prod.keys`, then legacy `keys.txt`. Names are normalized (case, UTF-8 BOM, comments), and `nsz` 5.x is used for modern key generations. No keys are bundled.
+  - Upstream v1.1.4 hardcoded the application-folder key filename as `keys.txt` and bundled an older `keys.txt` (master keys up to 13); users with a modern LockpickRCM `prod.keys` had to rename it to `keys.txt`. This fork standardizes on **`prod.keys`** in the application/EXE folder, removes bundled keys from the repository and releases, and keeps `keys.txt` only as a legacy fallback. Do not rename or substitute `title.keys` as `prod.keys`.
 - NSZ 5.x has no published checksum for the newest `master_key_16` (Switch 23.0.0+); the key is still loaded and derived, with an "Unconfirmed" notice in the log. Use a complete `prod.keys` dumped from your console.
 - `main_en.exe` and `main_cn.exe` can be built from the same source with the Windows build script below.
 
