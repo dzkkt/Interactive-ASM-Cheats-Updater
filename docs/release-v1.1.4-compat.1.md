@@ -4,9 +4,9 @@
 
 | Asset | SHA-256 |
 |---|---|
-| `Code.Updater.for.Nintendo.Switch.v1.1.4-compat.1.zip` | `3ef01a9c369b890c4a77437ead8a54ee013af16b93c036cd1fa9ce5c71861113` |
+| `Code.Updater.for.Nintendo.Switch.v1.1.4-compat.1.zip` | `0256e261c1c56305ab4fe1f03cd4ca3b102418c18bd78e5de16501c260dba4b4` |
 
-Extract the archive and run `main_en.exe` (English UI) or `main_cn.exe` (Chinese UI) on 64-bit Windows. The archive contains the `Code Updater for Nintendo Switch v1.1.4-compat.1/` folder with `main_en.exe`, `main_cn.exe`, `README.md`, `CHANGELOG.md`, `LICENSE`, `nso2elf-MIT.txt`, `SHA256SUMS.txt` and a placeholder `prod.keys`. The EXEs are self-contained and do not require Python. They are unsigned, so Windows SmartScreen may show a warning. **The included `prod.keys` contains no key values and is not a working key file — overwrite it with your own dump for encrypted packages.**
+Extract the archive and run `main_en.exe` (English UI) or `main_cn.exe` (Chinese UI) on 64-bit Windows. The archive contains only the `Code Updater for Nintendo Switch v1.1.4-compat.1/` folder with `main_en.exe`, `main_cn.exe` and the placeholder `prod.keys`; documentation and license notices remain in the repository. The EXEs are self-contained and do not require Python. They are unsigned, so Windows SmartScreen may show a warning. **The included `prod.keys` contains no key values and is not a working key file — overwrite it with your own dump for encrypted packages.**
 
 ## Key file (not included)
 

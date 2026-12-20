@@ -85,7 +85,7 @@ If you need a Chinese version introduction, please refer [here](https://www.91tv
 
 ### Downloading
 
-Download the release archive **`Code.Updater.for.Nintendo.Switch.v1.1.4-compat.1.zip`** from the [Releases page](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/releases), extract it, and run `main_en.exe` (English) or `main_cn.exe` (Chinese) from the extracted folder. The packaged EXEs do not require Python. The archive includes a **non-functional placeholder `prod.keys`** next to the EXEs: overwrite/replace it with your own `prod.keys` dump to use encrypted packages (`.nsp`/`.nsz`/`.xci`/`.xcz`), or place your own `prod.keys` next to the EXE / in `%USERPROFILE%\.switch\prod.keys` (optional fallback). Direct NSO files and `.nup` archives need no keys. The placeholder contains no key values and is not a working key file.
+Download the release archive **`Code.Updater.for.Nintendo.Switch.v1.1.4-compat.1.zip`** from the [Releases page](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/releases), extract it, and run `main_en.exe` (English) or `main_cn.exe` (Chinese) from the extracted folder. The archive contains only `main_en.exe`, `main_cn.exe` and a placeholder `prod.keys`; documentation and license notices are kept in this repository. The packaged EXEs do not require Python. Overwrite/replace the **non-functional placeholder `prod.keys`** next to the EXEs with your own `prod.keys` dump to use encrypted packages (`.nsp`/`.nsz`/`.xci`/`.xcz`), or place your own `prod.keys` next to the EXE / in `%USERPROFILE%\.switch\prod.keys` (optional fallback). Direct NSO files and `.nup` archives need no keys. The placeholder contains no key values and is not a working key file.
 
 ### Usage
 
