@@ -14,6 +14,18 @@ Overwrite/replace the **placeholder `prod.keys` included in the archive** (same 
 
 The upstream application hardcoded the app-folder key name as `keys.txt` and bundled an older working `keys.txt` (master keys up to 13). This fork standardizes on `prod.keys`, removes working bundled keys from the repository and releases, and ships only a placeholder `prod.keys` for users to overwrite.
 
+## Release archive contents vs upstream v1.1.4
+
+The upstream v1.1.4 folder ships `capstone.dll`, `keystone.dll`, `config.py`, `tools\nsnsotool.exe`, `keys.txt` and `log\` next to the EXEs. This fork's release archive contains only the folder `Code Updater for Nintendo Switch v1.1.4-compat.1/` with `main_en.exe`, `main_cn.exe` and the non-functional placeholder `prod.keys`, because both EXEs are self-contained PyInstaller **onefile** builds:
+
+- `capstone.dll` and `keystone.dll` are bundled inside each EXE (extracted automatically to a temporary `_MEI...` directory at runtime); no external DLL files are needed.
+- `config.py` is embedded as bundled bytecode. Editing or placing an external `config.py` next to the EXE has no effect; change settings/messages in the source and rebuild.
+- `nsnsotool.exe` is no longer used: NSO raw/LZ4/ZBIC decoding and the uncompressed, hash-refreshed `SaveNSO` output are handled in-process.
+- `log\CodeUpdaterLog.log` is created automatically next to the EXE at runtime.
+- `nsz`, `zbic`, `lz4`, `zstandard`, `cryptography` and `utilities/NszDecompressor` are bundled inside the EXEs.
+- Upstream's old working `keys.txt` is not shipped. Overwrite the placeholder `prod.keys` with your own dump (`keys.txt` is accepted only as a legacy fallback).
+- `README.md`, `CHANGELOG.md`, `LICENSE` and `licenses/nso2elf-MIT.txt` remain in the GitHub repository and are not included in the release archive.
+
 ## What's changed in this version
 
 ### NSO0 decoding (Switch firmware 22.0.0+ / ZBIC)

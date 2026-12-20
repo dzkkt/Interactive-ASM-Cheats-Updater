@@ -87,6 +87,18 @@ If you need a Chinese version introduction, please refer [here](https://www.91tv
 
 Download the release archive **`Code.Updater.for.Nintendo.Switch.v1.1.4-compat.1.zip`** from the [Releases page](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/releases), extract it, and run `main_en.exe` (English) or `main_cn.exe` (Chinese) from the extracted folder. The archive contains only `main_en.exe`, `main_cn.exe` and a placeholder `prod.keys`; documentation and license notices are kept in this repository. The packaged EXEs do not require Python. Overwrite/replace the **non-functional placeholder `prod.keys`** next to the EXEs with your own `prod.keys` dump to use encrypted packages (`.nsp`/`.nsz`/`.xci`/`.xcz`), or place your own `prod.keys` next to the EXE / in `%USERPROFILE%\.switch\prod.keys` (optional fallback). Direct NSO files and `.nup` archives need no keys. The placeholder contains no key values and is not a working key file.
 
+#### Why the archive has fewer files than upstream v1.1.4
+
+The upstream folder ships `capstone.dll`, `keystone.dll`, `config.py`, `tools\nsnsotool.exe`, `keys.txt` and `log\` next to the EXEs. This fork's EXEs are self-contained PyInstaller onefile builds, so those separate files are unnecessary:
+
+- `capstone.dll` and `keystone.dll` are bundled inside each EXE and extracted to a temporary `_MEI...` folder at runtime.
+- `config.py` is embedded as bundled bytecode (an external `config.py` next to the EXE is not read; rebuild from source to change settings/messages).
+- `nsnsotool.exe` is no longer used; NSO raw/LZ4/ZBIC decoding and uncompressed, hash-refreshed `SaveNSO` are handled in-process.
+- `log\CodeUpdaterLog.log` is created automatically next to the EXE at runtime.
+- `nsz`, `zbic`, `lz4`, `zstandard`, `cryptography` and `utilities/NszDecompressor` are bundled inside the EXEs.
+- Upstream's old working `keys.txt` is not shipped; overwrite the placeholder `prod.keys` with your own dump (`keys.txt` is legacy fallback only).
+- `README.md`, `CHANGELOG.md`, `LICENSE` and `licenses/nso2elf-MIT.txt` remain in this repository and are not in the release archive.
+
 ### Usage
 
 #### Load main file or gamepackages, and then copy your cheat codes to "Input Old Codes"

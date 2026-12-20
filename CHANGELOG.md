@@ -91,6 +91,26 @@ additional fixes found by source review and real-file testing.
   `%USERPROFILE%\.switch\prod.keys`) and keeps `keys.txt` only as a legacy
   fallback. UI messages and the README now refer to `prod.keys` and warn
   that `title.keys` is not a substitute.
+- **Release archive layout vs upstream v1.1.4**: the upstream folder ships
+  `capstone.dll`, `keystone.dll`, `config.py`, `tools\nsnsotool.exe`, `keys.txt`
+  and `log\` next to the EXEs. This fork's release archive contains only
+  `main_en.exe`, `main_cn.exe` and the non-functional placeholder `prod.keys`
+  because both EXEs are self-contained PyInstaller onefile builds:
+  - `capstone.dll` and `keystone.dll` are bundled inside each EXE (extracted
+    automatically to a temporary `_MEI...` directory at runtime);
+  - `config.py` is embedded as bundled bytecode (editing an external
+    `config.py` next to the EXE has no effect; rebuild from source to change
+    settings/messages);
+  - `nsnsotool.exe` is no longer used: NSO raw/LZ4/ZBIC decoding and the
+    uncompressed, hash-refreshed `SaveNSO` output are handled in-process;
+  - `log\CodeUpdaterLog.log` is created automatically next to the EXE at runtime;
+  - `nsz`, `zbic`, `lz4`, `zstandard`, `cryptography` and
+    `utilities/NszDecompressor` are bundled inside the EXEs;
+  - upstream's old working `keys.txt` is not shipped; users overwrite the
+    placeholder `prod.keys` with their own dump (`keys.txt` is legacy fallback
+    only);
+  - `README.md`, `CHANGELOG.md`, `LICENSE` and `licenses/nso2elf-MIT.txt`
+    remain in the GitHub repository and are not included in the release archive.
 
 ### Validation performed
 
