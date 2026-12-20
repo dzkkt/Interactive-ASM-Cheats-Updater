@@ -209,7 +209,61 @@ def _run_checks(language):
     return checks
 
 
-def run_self_test(output_path: str, language: str = 'loc_EN') -> int:
+def _verify_path(path_str, root, msg_map):
+    """Optional packaged-build verification of a real NSO/package/NUP path."""
+    from utilities.main_file import MainNSOStruct
+    from utilities.nso_codec import MAX_DECODED, parse_nso, u32
+    from utilities.nup import NupArchive
+
+    path = Path(path_str)
+    info = SimpleNamespace(logger=_Logger(), msg_map=msg_map)
+    suffix = path.suffix.lower()
+    if suffix == '.nup':
+        with open(path, 'rb') as stream:
+            archive = NupArchive(stream)
+            mains = archive.mains
+            results = []
+            for main in mains:
+                data = archive.read_main(main)
+                loader = MainNSOStruct(str(path), info)
+                loader.process_file(data)
+                saved = loader.export_bytes()
+                parsed = parse_nso(saved, MAX_DECODED)
+                assert parsed.segments[0].data == loader.mainFuncFile
+                results.append((main.is_update, main.version, len(data), loader.ModuleId))
+        return f'OK verify NUP {path.name} mains={results}'
+    if suffix in ('.nsp', '.nsz', '.xci', '.xcz'):
+        import io
+        from utilities.game_package import GamePackage
+        package = GamePackage(SimpleNamespace(root_path=str(root), logger=info.logger, msg_map=msg_map))
+        old_stdout = sys.stdout
+        sys.stdout = io.StringIO()
+        try:
+            result = package.get_main_file(str(path))
+        finally:
+            sys.stdout = old_stdout
+        if result is None:
+            raise AssertionError('package extraction returned None')
+        raw = Path(result).read_bytes()
+        parsed = parse_nso(raw, MAX_DECODED)
+        loader = MainNSOStruct(result, info)
+        loader.process_file()
+        saved = loader.export_bytes()
+        reparsed = parse_nso(saved, MAX_DECODED)
+        assert reparsed.segments[0].data == loader.mainFuncFile
+        return (f'OK verify package {path.name} -> BID={loader.ModuleId.upper()} flags=0x{u32(raw, 12):02x} '
+                f'codecs={[s.codec for s in parsed.segments]} size={len(raw)} saved={len(saved)}')
+    raw = path.read_bytes()
+    parsed = parse_nso(raw, MAX_DECODED)
+    loader = MainNSOStruct(str(path), info)
+    loader.process_file()
+    saved = loader.export_bytes()
+    reparsed = parse_nso(saved, MAX_DECODED)
+    assert reparsed.segments[0].data == loader.mainFuncFile
+    return f'OK verify NSO {path.name} BID={loader.ModuleId.upper()} codecs={[s.codec for s in parsed.segments]}'
+
+
+def run_self_test(output_path: str, language: str = 'loc_EN', verify_paths=None) -> int:
     lines = []
     status = 'FAILED'
     error = None
@@ -218,6 +272,12 @@ def run_self_test(output_path: str, language: str = 'loc_EN') -> int:
         sys.argv = saved_argv[:1]  # Keep NSZ's import-time argv parser neutral.
         checks = _run_checks(language)
         lines.extend(checks)
+        if verify_paths:
+            app_root = (Path(sys.executable).resolve().parent if getattr(sys, 'frozen', False)
+                        else Path(__file__).resolve().parents[1])
+            msg_map = config.localization[language]['msg_map']
+            for path in verify_paths:
+                lines.append(_verify_path(path, app_root, msg_map))
         status = 'OK'
     except Exception:
         error = traceback.format_exc()

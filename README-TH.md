@@ -78,6 +78,14 @@
 จะทดสอบ bundled modules (zbic/lz4/zstandard/nsz/keystone/capstone), NSO raw/LZ4/ZBIC, NUP + ZBIC main,
 การโหลดคีย์ `master_key_16` ในโหมด windowed และ (ถ้ามี) `prod.keys` ในโฟลเดอร์แอป แล้วเขียนผลลงไฟล์ report
 
+สามารถแนบ `--verify=<path>` เพื่อทดสอบไฟล์ NSO / `.nsp` / `.nsz` / `.xci` / `.xcz` / `.nup` จริงผ่าน EXE ได้ด้วย เช่น
+
+```powershell
+.\dist\main_en.exe --self-test=report.txt --verify="D:\path\to\game.nup" --verify="D:\path\to\update.nsp"
+```
+
+(สำหรับ `.nsp/.nsz/.xci/.xcz` ตัวโปรแกรมจะแตกไฟล์ชั่วคราวไว้ข้างไฟล์นั้นเหมือนการใช้งานปกติ; `.nup` และ NSO อ่านแบบไม่แก้ไฟล์)
+
 ## Build จาก source (Windows)
 
 ต้องใช้ Python 3.9+ (64-bit; รุ่นนี้ build และทดสอบด้วย Python 3.12.5) และ PyInstaller:

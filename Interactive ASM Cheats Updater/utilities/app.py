@@ -50,10 +50,20 @@ def _self_test_path(argv):
     return None
 
 
+def _verify_paths(argv):
+    paths = []
+    for index, arg in enumerate(argv):
+        if arg.startswith('--verify='):
+            paths.append(arg.split('=', 1)[1])
+        elif arg == '--verify' and index + 1 < len(argv):
+            paths.append(argv[index + 1])
+    return paths
+
+
 def main(language: str = 'loc_EN') -> int:
     self_test = _self_test_path(sys.argv[1:])
     if self_test:
         from utilities.self_test import run_self_test
-        return run_self_test(self_test, language)
+        return run_self_test(self_test, language, _verify_paths(sys.argv[1:]))
     _ = CodeUpdaterInterface(GlobalInfo(application_root(), language))
     return 0
