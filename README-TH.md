@@ -108,13 +108,16 @@ powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1
 ```powershell
 cd "Interactive ASM Cheats Updater"
 python -m PyInstaller --onefile --windowed --name main_en --icon xcw.ico `
-    --collect-all keystone --collect-all zbic --collect-submodules nsz main_en.py
+    --collect-all keystone --collect-all zbic --collect-submodules nsz `
+    --hidden-import utilities.NszDecompressor main_en.py
 python -m PyInstaller --onefile --windowed --name main_cn --icon xcw.ico `
-    --collect-all keystone --collect-all zbic --collect-submodules nsz main_cn.py
+    --collect-all keystone --collect-all zbic --collect-submodules nsz `
+    --hidden-import utilities.NszDecompressor main_cn.py
 ```
 
 > ต้องมี `--collect-all keystone` เพราะตัว hook ของ PyInstaller ไม่ได้รวม `keystone.dll`;
 > ถ้าไม่ใส่ EXE จะเปิดแล้ว error `fail to load the dynamic library`
+> และต้องมี `utilities.NszDecompressor` (script นี้ระบุ `--hidden-import` ไว้แล้ว) สำหรับ decompress ไฟล์ `.nsz/.xcz`
 
 ## Run tests
 

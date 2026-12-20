@@ -21,6 +21,18 @@ def _import_nsz(module_name, attr=None):
         sys.argv = saved_argv
 
 
+def _import_nsz_decompressor():
+    # Keep this a literal import so PyInstaller bundles the application module
+    # (it is not discovered when imported through a dynamic __import__ name).
+    saved_argv = sys.argv
+    sys.argv = saved_argv[:1]
+    try:
+        from utilities.NszDecompressor import decompress as NszDecompress
+        return NszDecompress
+    finally:
+        sys.argv = saved_argv
+
+
 class GamePackage:
     def __init__(self, globalInfo):
         self.key_path = globalInfo.root_path
@@ -270,7 +282,7 @@ class GamePackage:
         if file_type == 'xci':
             nca_path = self.find_largest_file(str(out_folder.joinpath('secure')))
         elif file_type == 'xcz':
-            NszDecompress = _import_nsz('utilities.NszDecompressor', 'decompress')
+            NszDecompress = _import_nsz_decompressor()
 
             main_nsz_path = Path(self.find_largest_file(str(out_folder.joinpath('secure'))))
             if not out_folder.joinpath('decompressed_nca').exists():
@@ -292,7 +304,7 @@ class GamePackage:
         if file_type == 'nsp':
             nca_path = self.find_largest_file(str(out_folder))
         elif file_type == 'nsz':
-            NszDecompress = _import_nsz('utilities.NszDecompressor', 'decompress')
+            NszDecompress = _import_nsz_decompressor()
 
             main_nsz_path = Path(self.find_largest_file(str(out_folder)))
             if not out_folder.joinpath('decompressed_nca').exists():

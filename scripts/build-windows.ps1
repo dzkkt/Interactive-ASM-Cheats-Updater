@@ -14,6 +14,7 @@ $common = @(
     "-m", "PyInstaller", "--noconfirm", "--clean",
     "--onefile", "--windowed", "--icon", $icon,
     "--collect-all", "keystone", "--collect-all", "zbic", "--collect-submodules", "nsz",
+    "--hidden-import", "utilities.NszDecompressor",
     "--distpath", $dist, "--workpath", $work, "--specpath", $work
 )
 if ($UpxDir -ne "") {

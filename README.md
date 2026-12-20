@@ -145,9 +145,11 @@ Or build directly with PyInstaller from the `Interactive ASM Cheats Updater` fol
 
 ```powershell
 python -m PyInstaller --onefile --windowed --name main_en --icon xcw.ico `
-    --collect-all keystone --collect-all zbic --collect-submodules nsz main_en.py
+    --collect-all keystone --collect-all zbic --collect-submodules nsz `
+    --hidden-import utilities.NszDecompressor main_en.py
 python -m PyInstaller --onefile --windowed --name main_cn --icon xcw.ico `
-    --collect-all keystone --collect-all zbic --collect-submodules nsz main_cn.py
+    --collect-all keystone --collect-all zbic --collect-submodules nsz `
+    --hidden-import utilities.NszDecompressor main_cn.py
 ```
 
 `--collect-all keystone` is required because PyInstaller's default analysis does not bundle `keystone.dll` from the keystone-engine wheel. UPX is optional; add `--upx-dir` to the PyInstaller command if you use it. The built EXEs are placed in `dist/`. Copy them anywhere; place your own `prod.keys` next to the EXE (or in `%USERPROFILE%\.switch\prod.keys`) only if you need encrypted NSP/NSZ/XCI/XCZ extraction. NUP archives and direct NSO files do not need keys. No key files are included in builds.

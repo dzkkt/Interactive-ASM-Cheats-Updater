@@ -228,6 +228,58 @@ class GUICallbackCompatibility(unittest.TestCase):
             self.assertTrue(all(s.verified for s in parsed.segments))
             self.assertEqual(path.read_bytes(), stale)
 
+    def test_package_load_branch_and_error_restores_stdout(self):
+        with patch.object(sys, "argv", ["compatibility-tests"]):
+            from utilities.interface import CodeUpdaterInterface
+        from utilities.exception import GamePackageError
+        import config
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg = Path(tmp) / 'game.nsp'
+            pkg.write_bytes(b'dummy')
+            main_path = Path(tmp) / 'BID_dummy'
+            raw, _ = fixture('zbic')
+            main_path.write_bytes(raw)
+            gui = CodeUpdaterInterface.__new__(CodeUpdaterInterface)
+            gui.msg_map = config.localization['loc_EN']['msg_map']
+            gui.hints_map = config.localization['loc_EN']['hints_map']
+            gui.globalInfo = SimpleNamespace(logger=Mock(), msg_map=gui.msg_map)
+            gui.logger = Mock()
+            gui.supported_package_type = ['.nsp', '.xci', '.nsz', '.xcz', '.nup']
+            gui.input_cheats_script = Mock()
+            gui.output_cheats_script = Mock()
+            gui.old_file_entry = Mock()
+            gui.new_file_entry = Mock()
+            gui.mainWin = Mock()
+            gui.old_is_NSO_file = False
+            gui.new_is_NSO_file = False
+            original_stdout = sys.stdout
+            fake_package = Mock()
+            fake_package.get_main_file.return_value = str(main_path)
+            with patch('utilities.interface.GamePackage', return_value=fake_package), \
+                 patch('utilities.interface.messagebox.showwarning'), \
+                 patch('utilities.interface.messagebox.showinfo'):
+                self.assertTrue(gui.load_file(str(pkg), is_old_file=True))
+                fake_package.get_main_file.assert_called_once_with(str(pkg))
+                self.assertIs(sys.stdout, original_stdout)
+                self.assertEqual(gui.old_main_file.ModuleId, raw[0x40:0x48].hex())
+
+            # Errors from package extraction must also restore sys.stdout.
+            fake_package.get_main_file.side_effect = GamePackageError('missing keys')
+            with patch('utilities.interface.GamePackage', return_value=fake_package), \
+                 patch('utilities.interface.messagebox.showwarning'):
+                with self.assertRaises(GamePackageError):
+                    gui.load_file(str(pkg), is_old_file=False)
+                self.assertIs(sys.stdout, original_stdout)
+
+            # The file-dialog wrapper shows the extraction error to the user.
+            with patch('utilities.interface.filedialog.askopenfilename', return_value=str(pkg)), \
+                 patch('utilities.interface.GamePackage', return_value=fake_package), \
+                 patch('utilities.interface.messagebox.showwarning'), \
+                 patch('utilities.interface.messagebox.showerror') as error_box:
+                gui.open_main_file(is_old_file=False)
+                self.assertTrue(error_box.called)
+                self.assertIs(sys.stdout, original_stdout)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -107,9 +107,11 @@ def _run_checks(language):
     from utilities.main_file import MainNSOStruct
     from utilities.nso_codec import MAX_DECODED, parse_nso
     from utilities.nup import NupArchive
+    from utilities import NszDecompressor
 
     assert capstone and keystone and nsz and zbic and zstandard and lz4.block
-    checks = []
+    assert callable(NszDecompressor.decompress)
+    checks = [_check(True, 'NSZ NCZ decompressor module bundled')]
     msg_map = config.localization[language]['msg_map']
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
