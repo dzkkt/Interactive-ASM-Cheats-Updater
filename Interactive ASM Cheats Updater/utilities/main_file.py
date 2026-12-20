@@ -5,6 +5,7 @@ from typing import Optional
 from utilities.exception import MainNSOError
 from utilities.nso_codec import (
     ConversionError,
+    HashMismatchError,
     MAX_INPUT,
     read_nso,
     decompress_nso,
@@ -50,7 +51,7 @@ class MainNSOStruct:
         self.NSORaw4Mod = bytearray()
         self.mainFuncFile = bytearray()
 
-    def process_file(self, data: Optional[bytes] = None) -> bool:
+    def process_file(self, data: Optional[bytes] = None, allow_stale_hashes: bool = False) -> bool:
         if data is None:
             try:
                 data = read_nso(self.file_path)
@@ -59,7 +60,9 @@ class MainNSOStruct:
         if data[:4] != b'NSO0':
             raise MainNSOError(generate_msg(self.msg_map['NOT NSO File']))
         try:
-            decoded = decompress_nso(data)
+            decoded = decompress_nso(data, verify=not allow_stale_hashes)
+        except HashMismatchError:
+            raise
         except ConversionError as exc:
             raise MainNSOError(str(exc)) from exc
         flags = int.from_bytes(data[12:16], 'little')

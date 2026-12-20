@@ -12,7 +12,7 @@ APP = Path(__file__).resolve().parents[1] / "Interactive ASM Cheats Updater"
 sys.path.insert(0, str(APP))
 import lz4.block
 import zbic
-from utilities.nso_codec import decompress_nso, parse_nso, ConversionError, MAX_DECODED
+from utilities.nso_codec import decompress_nso, parse_nso, ConversionError, HashMismatchError, MAX_DECODED, u32
 from utilities.main_file import MainNSOStruct, bytes_to_int
 from utilities.exception import MainNSOError
 
@@ -104,6 +104,42 @@ class NSOCompatibility(unittest.TestCase):
                 MainNSOStruct(str(path), info).process_file()
             self.assertEqual(path.read_bytes(), raw)
 
+    def test_stale_hash_recovery_and_all_hash_flags_refreshed_on_save(self):
+        info = SimpleNamespace(logger=Mock(), msg_map={
+            'NOT NSO File': "['Not NSO']", 'NSO file decompressed': "['Decoded']"})
+        raw, blocks = fixture('zbic')
+        stale = bytearray(raw)
+        stale[0xA0] ^= 1  # stale text hash
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'stale_main'
+            path.write_bytes(stale)
+            with self.assertRaises(HashMismatchError):
+                MainNSOStruct(str(path), info).process_file()
+            self.assertEqual(path.read_bytes(), stale)
+            loader = MainNSOStruct(str(path), info)
+            self.assertTrue(loader.process_file(allow_stale_hashes=True))
+            loader.modify(4, b'ABCD')
+            saved = loader.export_bytes()
+            self.assertEqual(u32(saved, 12) & 0x38, 0x38)
+            parsed = parse_nso(saved, MAX_DECODED)  # strict verification
+            self.assertTrue(all(s.verified for s in parsed.segments))
+            self.assertEqual(parsed.segments[0].data[4:8], b'ABCD')
+            self.assertEqual(parsed.segments[1].data, blocks[1])
+            self.assertEqual(path.read_bytes(), stale)
+
+        # A raw NSO without hash flags gets all three hash checks enabled on save.
+        raw, blocks = fixture('raw')
+        no_flags = bytearray(raw)
+        struct.pack_into('<I', no_flags, 12, 0)
+        loader = MainNSOStruct('main', info)
+        self.assertTrue(loader.process_file(bytes(no_flags)))
+        saved = loader.export_bytes()
+        self.assertEqual(u32(saved, 12) & 0x87, 0)
+        self.assertEqual(u32(saved, 12) & 0x38, 0x38)
+        parsed = parse_nso(saved, MAX_DECODED)
+        self.assertEqual([s.data for s in parsed.segments], blocks)
+        self.assertTrue(all(s.verified for s in parsed.segments))
+
     def test_zbic_missing_dependency_is_actionable(self):
         import builtins
         real_import = builtins.__import__
@@ -149,6 +185,48 @@ class GUICallbackCompatibility(unittest.TestCase):
             parsed = parse_nso(saved_path.read_bytes(), MAX_DECODED)
             self.assertEqual(parsed.segments[0].data[4:8], b'ABCD')
             self.assertEqual(path.read_bytes(), raw)
+
+    def test_stale_hash_prompt_accept_decline_and_refresh_on_save(self):
+        with patch.object(sys, "argv", ["compatibility-tests"]):
+            from utilities.interface import CodeUpdaterInterface
+        import config
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'stale_main'
+            saved_path = Path(tmp) / 'main-saved'
+            raw, _ = fixture('zbic')
+            stale = bytearray(raw)
+            stale[0xA0] ^= 1
+            path.write_bytes(stale)
+            gui = CodeUpdaterInterface.__new__(CodeUpdaterInterface)
+            gui.msg_map = config.localization['loc_EN']['msg_map']
+            gui.hints_map = config.localization['loc_EN']['hints_map']
+            gui.globalInfo = SimpleNamespace(logger=Mock(), msg_map=gui.msg_map)
+            gui.supported_package_type = ['.nsp', '.xci', '.nsz', '.xcz', '.nup']
+            gui.input_cheats_script = Mock()
+            gui.output_cheats_script = Mock()
+            gui.old_file_entry = Mock()
+            gui.new_file_entry = Mock()
+            gui.mainWin = Mock()
+            gui.old_is_NSO_file = False
+            gui.new_is_NSO_file = False
+            gui.code = SimpleNamespace(code_struct={})
+            with patch('utilities.interface.messagebox.askyesno', return_value=False) as ask:
+                self.assertFalse(gui.load_file(str(path), is_old_file=True))
+                ask.assert_called_once()
+                self.assertFalse(gui.old_is_NSO_file)
+            with patch('utilities.interface.messagebox.askyesno', return_value=True), \
+                 patch('utilities.interface.messagebox.showinfo'), \
+                 patch('utilities.interface.filedialog.asksaveasfilename', return_value=str(saved_path)):
+                self.assertTrue(gui.load_file(str(path), is_old_file=True))
+                self.assertTrue(gui.load_file(str(path), is_old_file=False))
+                gui.new_main_file.modify(4, b'ABCD')
+                gui.sav_nso()
+            saved = saved_path.read_bytes()
+            self.assertEqual(u32(saved, 12) & 0x38, 0x38)
+            parsed = parse_nso(saved, MAX_DECODED)  # strict verification
+            self.assertEqual(parsed.segments[0].data[4:8], b'ABCD')
+            self.assertTrue(all(s.verified for s in parsed.segments))
+            self.assertEqual(path.read_bytes(), stale)
 
 
 if __name__ == '__main__':

@@ -49,7 +49,8 @@ This fork combines the NUP v1 loader from [AlexanderGatesDev/Interactive-ASM-Che
 
 - **Switch firmware 22.0.0+ ZBIC-compressed NSO files** are decoded in memory along with LZ4 and uncompressed segments (including mixed segments). The legacy `nsnsotool.exe` tool is no longer required.
 - Only NSO header compression bits 0..2 mark compression; hash flags (bits 3..5), `ExecuteOnlyMemory` (bit 6) and `UseZbicCompression` (bit 7) are handled correctly.
-- **SaveNSO writes a separate, uncompressed NSO0** with refreshed SHA-256 segment hashes, Build ID, segment RVAs, module name and BSS preserved. The input file is never modified.
+- **Load verifies SHA-256 hashes strictly** for segments whose hash-check flags are set. If an externally edited NSO has stale hashes, the GUI asks whether to load it anyway (skipping hash verification for that file); accepting recalculates all hashes on save.
+- **SaveNSO writes a separate, uncompressed NSO0** with all three hash-check flags enabled (`0x38`) and fresh SHA-256 digests (matching `nso2elf --recalc-hashes` and the original tool's validated output), preserving Build ID, segment RVAs, module name, BSS and `ExecuteOnlyMemory`. The input file is never modified.
 - **NUP v1 archives** (unencrypted) are supported with base/update selection; a NUP can be loaded on both sides to choose different versions.
 - **Key file handling** prefers `prod.keys` in the application folder, then `~/.switch/prod.keys`, then legacy `keys.txt`. Names are normalized (case, UTF-8 BOM, comments), and `nsz` 5.x is used for modern key generations. No keys are bundled.
 - NSZ 5.x has no published checksum for the newest `master_key_16` (Switch 23.0.0+); the key is still loaded and derived, with an "Unconfirmed" notice in the log. Use a complete `prod.keys` dumped from your console.

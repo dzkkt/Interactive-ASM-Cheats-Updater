@@ -18,10 +18,16 @@
   - normalize ชื่อคีย์ (ตัวพิมพ์เล็ก/ใหญ่, UTF-8 BOM, comments) และตรวจ duplicate ที่ขัดแย้งกัน
   - ตรวจสอบ extension แบบไม่สนตัวพิมพ์เล็ก/ใหญ่, หา `.tik` แบบ recursive (แก้ปัญหา XCI ที่ ticket อยู่ใน `secure`)
   - หลีกเลี่ยงปัญหา `sys.stdout is None` ของ NSZ ใน windowed EXE และปัญหา NSZ อ่าน command-line arguments ของแอป
+- **การตรวจ SHA-256 ตอนโหลด**
+  - ตรวจ hash แบบ strict สำหรับ segment ที่เปิด hash-check flag ไว้ (ค่าเริ่มต้น) เพื่อจับไฟล์เสีย/decode ผิด
+  - ถ้าไฟล์ NSO ถูกแก้จากเครื่องมือภายนอกจน hash ใน header เดิม (stale) โปรแกรมจะถามยืนยันก่อน:
+    - เลือก No → ยกเลิกการโหลด
+    - เลือก Yes → โหลดต่อโดยข้ามการตรวจ hash ของไฟล์นั้น และจะคำนวณ hash ใหม่ทั้งหมดตอน `SaveNSO`
 - **`SaveNSO`** เขียนเป็นไฟล์ NSO0 แบบ **uncompressed** แยกต่างหาก
   - ไม่แก้ไฟล์ input เดิม
-  - คง Build ID, segment RVAs, module name, BSS, hash flags และ `ExecuteOnlyMemory`
-  - อัปเดต SHA-256 ของ segment ที่เปิด hash check ไว้
+  - คง Build ID, segment RVAs, module name, BSS และ `ExecuteOnlyMemory`
+  - **เปิด hash-check flags ทั้ง 3 segment (`0x38`) และคำนวณ SHA-256 ใหม่ทั้งหมด** (เหมือน `nso2elf --recalc-hashes`
+    และผลลัพธ์ของ `nsnsotool` ต้นฉบับ) เพื่อให้ loader/LayeredFS ตรวจ hash ผ่านแน่นอน
   - ไฟล์มีขนาดใหญ่กว่าแบบ compressed แต่เป็น NSO0 ที่ valid ตามรูปแบบ (สอดคล้องกับแนวทางของทั้ง Eiffel และ Alexander;
     ต้นทางเดิมใช้ `nsnsotool` recompress เป็น LZ4 ซึ่งไม่รองรับ ZBIC)
 - **Library ที่ปรับปรุง**

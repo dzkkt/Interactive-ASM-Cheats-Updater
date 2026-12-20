@@ -13,6 +13,7 @@ import tkinter.font as tkFont
 from sources.base64_icon import *
 from utilities.game_package import GamePackage
 from utilities.main_file import MainNSOStruct
+from utilities.nso_codec import HashMismatchError
 from utilities.nup import NupArchive
 from utilities.code_structer import CodeStruct, PseudoStack
 from utilities.bytes_process import *
@@ -563,7 +564,18 @@ class CodeUpdaterInterface:
             entry_text = file_path = updated_file_path
 
         main_file = MainNSOStruct(file_path, self.globalInfo)
-        main_file.process_file(data)
+        try:
+            main_file.process_file(data)
+        except HashMismatchError as exc:
+            prompt = (f'{exc}\n\n'
+                      'The NSO header SHA-256 does not match its segment data. '
+                      'This can happen when the file was edited by another tool.\n\n'
+                      'Load it anyway (hash verification skipped for this file) and '
+                      'recalculate all SHA-256 hashes when saving?')
+            if not messagebox.askyesno(title='Warning', message=prompt, parent=self.mainWin):
+                return False
+            main_file = MainNSOStruct(file_path, self.globalInfo)
+            main_file.process_file(data, allow_stale_hashes=True)
         if is_old_file:
             self.old_main_file = main_file
             self.old_is_NSO_file = True

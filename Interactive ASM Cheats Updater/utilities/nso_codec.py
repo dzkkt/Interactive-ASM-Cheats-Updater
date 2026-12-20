@@ -25,6 +25,10 @@ class ConversionError(ValueError):
     pass
 
 
+class HashMismatchError(ConversionError):
+    """A hash-flagged segment does not match its stored SHA-256 digest."""
+
+
 def require(ok, message):
     if not ok:
         raise ConversionError(message)
@@ -170,7 +174,7 @@ class Nso:
         return segment.data[rel:rel + size]
 
 
-def parse_nso(raw: bytes, decoded_limit: int) -> Nso:
+def parse_nso(raw: bytes, decoded_limit: int, verify: bool = True) -> Nso:
     require(len(raw) >= 256 and raw[:4] == b"NSO0", "Expected an NSO0 file (NRO/MOD unsupported)")
     require(u32(raw, 4) == 0, "Unsupported NSO version")
     flags = u32(raw, 12)
@@ -188,11 +192,15 @@ def parse_nso(raw: bytes, decoded_limit: int) -> Nso:
             # Empty segments (normally .data/.bss) may have a zero file offset
             # and must not fail the non-empty segment bounds check.
             if checked:
-                require(hashlib.sha256(b"").digest() == raw[160 + 32 * i:192 + 32 * i],
-                        f"{name} SHA-256 mismatch")
+                matches = hashlib.sha256(b"").digest() == raw[160 + 32 * i:192 + 32 * i]
+                if not matches and verify:
+                    raise HashMismatchError(f"{name} SHA-256 mismatch")
+                if not matches:
+                    warnings.append(f"{name}: stored SHA-256 is stale (hash verification skipped)")
             else:
+                matches = False
                 warnings.append(f"{name}: source hash flag absent, integrity not verified")
-            segments.append(Segment(name, rva, b"", off, 0, "raw", checked))
+            segments.append(Segment(name, rva, b"", off, 0, "raw", checked and matches))
             continue
         require(off >= 256 and off + stored <= len(raw), "NSO segment outside file/header overlap")
         require(all(not (off < end and start < off + stored) for start, end in spans),
@@ -203,11 +211,15 @@ def parse_nso(raw: bytes, decoded_limit: int) -> Nso:
         decoded = (zbic_block(encoded, size) if codec == "ZBIC" else
                    lz4_block(encoded, size) if codec == "LZ4" else encoded)
         if checked:
-            require(hashlib.sha256(decoded).digest() == raw[160 + 32 * i:192 + 32 * i],
-                    f"{name} SHA-256 mismatch")
+            matches = hashlib.sha256(decoded).digest() == raw[160 + 32 * i:192 + 32 * i]
+            if not matches and verify:
+                raise HashMismatchError(f"{name} SHA-256 mismatch")
+            if not matches:
+                warnings.append(f"{name}: stored SHA-256 is stale (hash verification skipped)")
         else:
+            matches = False
             warnings.append(f"{name}: source hash flag absent, integrity not verified")
-        segments.append(Segment(name, rva, decoded, off, stored, codec, checked))
+        segments.append(Segment(name, rva, decoded, off, stored, codec, checked and matches))
     memory = [(s.rva, s.rva + len(s.data)) for s in segments if s.data]
     bss = u32(raw, 60)
     if bss:
@@ -250,21 +262,28 @@ def read_nso(path):
     return raw
 
 
-def decompress_nso(raw):
+def decompress_nso(raw, verify: bool = True):
     """Return an uncompressed NSO0, retaining RVAs, BSS and Build ID."""
     require(len(raw) <= MAX_INPUT, "NSO input exceeds 512 MiB")
-    return uncompressed_nso(parse_nso(raw, MAX_DECODED))
+    return uncompressed_nso(parse_nso(raw, MAX_DECODED, verify=verify))
 
 
 def refresh_hashes(raw):
-    """Refresh checked segment digests after the user modifies decoded bytes."""
+    """Refresh all three segment SHA-256 digests and enable their check flags.
+
+    The output is an uncompressed NSO0 (compression and ZBIC bits clear). The
+    ExecuteOnlyMemory flag (bit 6) is preserved. Setting hash flags 3..5 with
+    freshly computed digests matches the original tool's validated output and
+    nso2elf's --recalc-hashes, so a loader/LayeredFS checks valid hashes.
+    """
     out = bytearray(raw)
     require(len(out) >= 256 and out[:4] == b"NSO0", "Expected NSO0")
     flags = u32(out, 12)
     require(not flags & 0x87, "Save requires a decompressed NSO")
+    flags |= 0x38
+    struct.pack_into("<I", out, 12, flags)
     for i in range(3):
         offset, _, size = unpack("<III", out, 16 + 16 * i)
         require(offset >= 256 and offset + size <= len(out), "NSO segment outside file")
-        if flags & (1 << (i + 3)):
-            out[160 + 32 * i:192 + 32 * i] = hashlib.sha256(out[offset:offset + size]).digest()
+        out[160 + 32 * i:192 + 32 * i] = hashlib.sha256(out[offset:offset + size]).digest()
     return bytes(out)
