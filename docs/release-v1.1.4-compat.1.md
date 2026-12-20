@@ -1,5 +1,3 @@
-# v1.1.4-compat.1 — Unofficial compatibility build (ZBIC/LZ4 NSO, NSZ 5 keys, NUP v1)
-
 > **Unofficial fork** maintained by [dzkkt](https://github.com/dzkkt), based on [zzpong/Interactive-ASM-Cheats-Updater](https://github.com/zzpong/Interactive-ASM-Cheats-Updater) v1.1.4 (GPL-3.0). This is not an official zzpong release. No key files are included in this release.
 
 ## Downloads
@@ -8,7 +6,7 @@
 |---|---|
 | `main_en.exe` (English UI, Windows x64) | `11eff3f0e98a0cab5b8f989bfb9c9b2c9343cd108ee44e7beaf2153dfaaa14be` |
 | `main_cn.exe` (Chinese UI, Windows x64) | `3c82be1b228dee3ac4d759a211ae2ef09e3bcc4e1df8dbabcfee6baab6486a5a` |
-| `README.md`, `CHANGELOG.md`, `LICENSE`, `licenses/nso2elf-MIT.txt`, `SHA256SUMS.txt` | see `SHA256SUMS.txt` |
+| `README.md`, `CHANGELOG.md`, `LICENSE`, `nso2elf-MIT.txt`, `SHA256SUMS.txt` | see `SHA256SUMS.txt` |
 
 The EXEs are self-contained and do not require Python. They are unsigned, so Windows SmartScreen may show a warning.
 
