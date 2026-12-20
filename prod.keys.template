@@ -1,0 +1,18 @@
+# Interactive ASM Cheats Updater - prod.keys placeholder
+# =====================================================
+# This is NOT a working key file. Replace/overwrite this file with your own
+# prod.keys dumped from your own console (e.g. Lockpick_RCM or equivalent).
+#
+# Do NOT use title.keys as prod.keys.
+# Recommended location: this folder, next to main_en.exe / main_cn.exe.
+# Optional fallback location: %USERPROFILE%\.switch\prod.keys
+# The legacy filename keys.txt in the application folder is accepted only as
+# a fallback for old versions, but prod.keys is the standard.
+#
+# Direct NSO files and .nup archives do not need keys.
+#
+# For firmware 22.x/23.x a complete prod.keys normally includes:
+#   aes_kek_generation_source, aes_key_generation_source, titlekek_source,
+#   key_area_key_application_source, key_area_key_ocean_source,
+#   key_area_key_system_source, master_key_15, master_key_16,
+#   titlekek_15, titlekek_16, key_area_key_*_15, key_area_key_*_16

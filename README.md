@@ -5,7 +5,7 @@
 Unlocks your ability of updating ASM codes for Nintendo Switch.
 
 > **Unofficial compatibility fork (`v1.1.4-compat.1`)** maintained by [dzkkt](https://github.com/dzkkt), based on [zzpong v1.1.4](https://github.com/zzpong/Interactive-ASM-Cheats-Updater).
-> Windows EXE downloads and release notes: [GitHub Releases](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/releases). See [CHANGELOG.md](CHANGELOG.md) for the full change list. No key files are distributed.
+> Windows EXE downloads and release notes: [GitHub Releases](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/releases). See [CHANGELOG.md](CHANGELOG.md) for the full change list. No working key values are distributed; the release archive includes a placeholder `prod.keys` to overwrite with your own dump.
 
 ![image](program_capture.png)
 
@@ -55,8 +55,8 @@ This fork combines the NUP v1 loader from [AlexanderGatesDev/Interactive-ASM-Che
 - **Load verifies SHA-256 hashes strictly** for segments whose hash-check flags are set. If an externally edited NSO has stale hashes, the GUI asks whether to load it anyway (skipping hash verification for that file); accepting recalculates all hashes on save.
 - **SaveNSO writes a separate, uncompressed NSO0** with all three hash-check flags enabled (`0x38`) and fresh SHA-256 digests (matching `nso2elf --recalc-hashes` and the original tool's validated output), preserving Build ID, segment RVAs, module name, BSS and `ExecuteOnlyMemory`. The input file is never modified.
 - **NUP v1 archives** (unencrypted) are supported with base/update selection; a NUP can be loaded on both sides to choose different versions.
-- **Key file handling**: the recommended location is **`prod.keys` in the application folder (next to the EXE)**. The lookup order is application-folder `prod.keys`, then `~/.switch/prod.keys` (optional fallback), then legacy `keys.txt`. Names are normalized (case, UTF-8 BOM, comments), and `nsz` 5.x is used for modern key generations. No keys are bundled.
-  - Upstream v1.1.4 hardcoded the application-folder key filename as `keys.txt` and bundled an older `keys.txt` (master keys up to 13); users with a modern LockpickRCM `prod.keys` had to rename it to `keys.txt`. This fork standardizes on **`prod.keys`** in the application/EXE folder, removes bundled keys from the repository and releases, and keeps `keys.txt` only as a legacy fallback. Do not rename or substitute `title.keys` as `prod.keys`.
+- **Key file handling**: the recommended location is **`prod.keys` in the application folder (next to the EXE)**. The lookup order is application-folder `prod.keys`, then `~/.switch/prod.keys` (optional fallback), then legacy `keys.txt`. Names are normalized (case, UTF-8 BOM, comments), and `nsz` 5.x is used for modern key generations. No working key values are bundled; the release archive includes only a non-functional placeholder `prod.keys` to overwrite.
+  - Upstream v1.1.4 hardcoded the application-folder key filename as `keys.txt` and bundled an older `keys.txt` (master keys up to 13); users with a modern LockpickRCM `prod.keys` had to rename it to `keys.txt`. This fork standardizes on **`prod.keys`** in the application/EXE folder, removes working bundled keys from the repository and releases (the release archive contains only a placeholder `prod.keys`), and keeps `keys.txt` only as a legacy fallback. Do not rename or substitute `title.keys` as `prod.keys`.
 - NSZ 5.x has no published checksum for the newest `master_key_16` (Switch 23.0.0+); the key is still loaded and derived, with an "Unconfirmed" notice in the log. Use a complete `prod.keys` dumped from your console.
 - `main_en.exe` and `main_cn.exe` can be built from the same source with the Windows build script below.
 
@@ -85,7 +85,7 @@ If you need a Chinese version introduction, please refer [here](https://www.91tv
 
 ### Downloading
 
-Download the release archive **`Code.Updater.for.Nintendo.Switch.v1.1.4-compat.1.zip`** from the [Releases page](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/releases), extract it, and run `main_en.exe` (English) or `main_cn.exe` (Chinese) from the extracted folder. The packaged EXEs do not require Python. No key files are included: for encrypted packages (`.nsp`/`.nsz`/`.xci`/`.xcz`), place your own `prod.keys` next to the EXE (recommended) or in `%USERPROFILE%\.switch\prod.keys` (optional fallback). Direct NSO files and `.nup` archives need no keys.
+Download the release archive **`Code.Updater.for.Nintendo.Switch.v1.1.4-compat.1.zip`** from the [Releases page](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/releases), extract it, and run `main_en.exe` (English) or `main_cn.exe` (Chinese) from the extracted folder. The packaged EXEs do not require Python. The archive includes a **non-functional placeholder `prod.keys`** next to the EXEs: overwrite/replace it with your own `prod.keys` dump to use encrypted packages (`.nsp`/`.nsz`/`.xci`/`.xcz`), or place your own `prod.keys` next to the EXE / in `%USERPROFILE%\.switch\prod.keys` (optional fallback). Direct NSO files and `.nup` archives need no keys. The placeholder contains no key values and is not a working key file.
 
 ### Usage
 
@@ -136,7 +136,7 @@ bash scripts/build-macos-arm64.sh
 open "dist/Interactive ASM Cheats Updater.app"
 ```
 
-The script builds Keystone natively and bundles Python and Tk into the app. Rosetta and UPX are not needed. The macOS app stores logs under `~/Library/Application Support/Interactive ASM Cheats Updater/`. For encrypted packages only, put your own `prod.keys` in that application data folder or use `~/.switch/prod.keys`; `keys.txt` is only a legacy fallback. This macOS script is inherited from the AlexanderGatesDev fork and has not been independently validated for this release. No keys are included in the bundle.
+The script builds Keystone natively and bundles Python and Tk into the app. Rosetta and UPX are not needed. The macOS app stores logs under `~/Library/Application Support/Interactive ASM Cheats Updater/`. For encrypted packages only, put your own `prod.keys` in that application data folder or use `~/.switch/prod.keys`; `keys.txt` is only a legacy fallback. This macOS script is inherited from the AlexanderGatesDev fork and has not been independently validated for this release. No working key values are included in the bundle.
 
 ### Usage For Build
 
@@ -169,7 +169,7 @@ python -m PyInstaller --onefile --windowed --name main_cn --icon xcw.ico `
     --hidden-import utilities.NszDecompressor main_cn.py
 ```
 
-`--collect-all keystone` is required because PyInstaller's default analysis does not bundle `keystone.dll` from the keystone-engine wheel. UPX is optional; add `--upx-dir` to the PyInstaller command if you use it. The built EXEs are placed in `dist/`. Copy them anywhere; place your own `prod.keys` next to the EXE (recommended; `%USERPROFILE%\.switch\prod.keys` is an optional fallback) only if you need encrypted NSP/NSZ/XCI/XCZ extraction. NUP archives and direct NSO files do not need keys. No key files are included in builds.
+`--collect-all keystone` is required because PyInstaller's default analysis does not bundle `keystone.dll` from the keystone-engine wheel. UPX is optional; add `--upx-dir` to the PyInstaller command if you use it. The built EXEs are placed in `dist/`. Copy them anywhere; place your own `prod.keys` next to the EXE (recommended; `%USERPROFILE%\.switch\prod.keys` is an optional fallback) only if you need encrypted NSP/NSZ/XCI/XCZ extraction. NUP archives and direct NSO files do not need keys. No working key values are included in builds; the release archive adds a placeholder `prod.keys` for users to overwrite.
 
 #### Run the project from source
 

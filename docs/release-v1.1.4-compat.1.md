@@ -1,18 +1,18 @@
-> **Unofficial fork** maintained by [dzkkt](https://github.com/dzkkt), based on [zzpong/Interactive-ASM-Cheats-Updater](https://github.com/zzpong/Interactive-ASM-Cheats-Updater) v1.1.4 (GPL-3.0). This is not an official zzpong release. No key files are included in this release.
+> **Unofficial fork** maintained by [dzkkt](https://github.com/dzkkt), based on [zzpong/Interactive-ASM-Cheats-Updater](https://github.com/zzpong/Interactive-ASM-Cheats-Updater) v1.1.4 (GPL-3.0). This is not an official zzpong release. No working key values are included in this release; the archive contains only a placeholder `prod.keys` to overwrite with your own dump.
 
 ## Downloads
 
 | Asset | SHA-256 |
 |---|---|
-| `Code.Updater.for.Nintendo.Switch.v1.1.4-compat.1.zip` | `5de12468d0aaf2ff69f58c325c6a661024dc24f255ec9ed9544d699f7d70267c` |
+| `Code.Updater.for.Nintendo.Switch.v1.1.4-compat.1.zip` | `3ef01a9c369b890c4a77437ead8a54ee013af16b93c036cd1fa9ce5c71861113` |
 
-Extract the archive and run `main_en.exe` (English UI) or `main_cn.exe` (Chinese UI) on 64-bit Windows. The archive contains the `Code Updater for Nintendo Switch v1.1.4-compat.1/` folder with `main_en.exe`, `main_cn.exe`, `README.md`, `CHANGELOG.md`, `LICENSE`, `nso2elf-MIT.txt` and `SHA256SUMS.txt`. The EXEs are self-contained and do not require Python. They are unsigned, so Windows SmartScreen may show a warning. **No key files are included.**
+Extract the archive and run `main_en.exe` (English UI) or `main_cn.exe` (Chinese UI) on 64-bit Windows. The archive contains the `Code Updater for Nintendo Switch v1.1.4-compat.1/` folder with `main_en.exe`, `main_cn.exe`, `README.md`, `CHANGELOG.md`, `LICENSE`, `nso2elf-MIT.txt`, `SHA256SUMS.txt` and a placeholder `prod.keys`. The EXEs are self-contained and do not require Python. They are unsigned, so Windows SmartScreen may show a warning. **The included `prod.keys` contains no key values and is not a working key file — overwrite it with your own dump for encrypted packages.**
 
 ## Key file (not included)
 
-Place your own `prod.keys` in the **same folder as the EXE** (recommended), e.g. `main_en.exe` + `prod.keys`. An optional fallback is `%USERPROFILE%\.switch\prod.keys`; the legacy filename `keys.txt` in the application folder is still accepted only as a fallback. Do **not** substitute `title.keys`. No keys are included in the repository, EXEs or release assets.
+Overwrite/replace the **placeholder `prod.keys` included in the archive** (same folder as the EXE) with your own `prod.keys` dumped from your console. An optional fallback is `%USERPROFILE%\.switch\prod.keys`; the legacy filename `keys.txt` in the application folder is still accepted only as a fallback. Do **not** substitute `title.keys`. No working keys are included in the repository, EXEs or release assets; the only key-named file is the non-functional placeholder template.
 
-The upstream application hardcoded the app-folder key name as `keys.txt` and bundled an older `keys.txt` (master keys up to 13). This fork standardizes on `prod.keys` and removes bundled keys from the repository and releases.
+The upstream application hardcoded the app-folder key name as `keys.txt` and bundled an older working `keys.txt` (master keys up to 13). This fork standardizes on `prod.keys`, removes working bundled keys from the repository and releases, and ships only a placeholder `prod.keys` for users to overwrite.
 
 ## What's changed in this version
 

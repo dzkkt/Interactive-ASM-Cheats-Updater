@@ -81,7 +81,10 @@ additional fixes found by source review and real-file testing.
   - removed unused `chardet`.
 - **Keys hygiene**: removed the stale upstream `keys.txt` from the repository
   working tree; added `prod.keys`, `keys.txt`, `*.keys`, `dist/`, `build/` to
-  `.gitignore`. No key files are included in commits, builds or release assets.
+  `.gitignore`. No real key files or key values are included in commits, builds
+  or release assets; the release archive contains only a non-functional
+  placeholder `prod.keys` (from `prod.keys.template`) that users overwrite with
+  their own dump.
 - **Key filename guidance**: clarified that upstream v1.1.4 hardcoded the
   app-folder key file as `keys.txt` and bundled an older copy, while this fork
   standardizes on `prod.keys` (application/EXE folder or
