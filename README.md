@@ -29,6 +29,7 @@ Now supports:
 - [x] Migrate codes to games from different distribution areas
 - [x] Upgrade or degrade codes for all available game versions
 - [x] XCZ/XCI/NSP/NSZ game packages auto extraction
+- [x] NUP v1 game packages for Nintendo Switch and Switch 2, with base/update selection
 - [x] ARM64/ARM32 codes update with automatic sorting
 - [x] Recognize branch codes and modify their pointer
 - [x] Update multiple code cave codes with precisely structures
@@ -42,6 +43,18 @@ What's new:
 - [x] Customizable code type recognization
 - [x] Detailed logs if error occurs
 
+## Compatibility Updates (Unofficial)
+
+This fork combines the NUP v1 loader from [AlexanderGatesDev/Interactive-ASM-Cheats-Updater](https://github.com/AlexanderGatesDev/Interactive-ASM-Cheats-Updater) with the NSO/key compatibility fixes from the [Eiffel2018 fork](https://github.com/Eiffel2018/Interactive-ASM-Cheats-Updater) and additional fixes:
+
+- **Switch firmware 22.0.0+ ZBIC-compressed NSO files** are decoded in memory along with LZ4 and uncompressed segments (including mixed segments). The legacy `nsnsotool.exe` tool is no longer required.
+- Only NSO header compression bits 0..2 mark compression; hash flags (bits 3..5), `ExecuteOnlyMemory` (bit 6) and `UseZbicCompression` (bit 7) are handled correctly.
+- **SaveNSO writes a separate, uncompressed NSO0** with refreshed SHA-256 segment hashes, Build ID, segment RVAs, module name and BSS preserved. The input file is never modified.
+- **NUP v1 archives** (unencrypted) are supported with base/update selection; a NUP can be loaded on both sides to choose different versions.
+- **Key file handling** prefers `prod.keys` in the application folder, then `~/.switch/prod.keys`, then legacy `keys.txt`. Names are normalized (case, UTF-8 BOM, comments), and `nsz` 5.x is used for modern key generations. No keys are bundled.
+- NSZ 5.x has no published checksum for the newest `master_key_16` (Switch 23.0.0+); the key is still loaded and derived, with an "Unconfirmed" notice in the log. Use a complete `prod.keys` dumped from your console.
+- `main_en.exe` and `main_cn.exe` can be built from the same source with the Windows build script below.
+
 
 ## Quick Start Guide
 
@@ -49,8 +62,8 @@ If you need a Chinese version introduction, please refer [here](https://www.91tv
 
 ### Pre-Requisites
 
-* Windows 10 (:heavy_check_mark:), Windows 7 (:x:), Mac/Linux (❓: rebuild required (thx to [Amuyea](https://gbatemp.net/members/amuyea.437000/)))
-* No python environment required
+* Windows 10 (:heavy_check_mark:), Windows 7 (:x:), Apple Silicon macOS ([native build](#apple-silicon-macos)), Linux (❓: rebuild required)
+* Built apps do not require a separate Python environment.
 
 ### Downloading
 
@@ -62,6 +75,10 @@ Visit out [releases](https://github.com/zzpong/Interactive-ASM-Cheats-Updater/re
 Build ID of the old main file will be shown after loading. Please make sure it is the same with the old codes file name.
 * **Old Main File**: dump from the game which old cheat runs on
 * **New main File**: dump from the game which you want to update the old cheat to
+
+For an unencrypted [NUP v1 archive](https://github.com/a55uka/nup/blob/meow/SPEC.md), use either **Load** button and choose the base game or update if more than one contains `exefs/main`. You can load the same archive on both sides and choose different versions. The picker shows the numeric content version; the build ID appears after loading. NUPs require no keys, and the updater reads only the archive index and the selected executable, without unpacking RomFS or changing the archive.
+
+The selected `main` must be an NSO0 executable. LZ4 and ZBIC NSO segments are decompressed in memory without modifying the input. **SaveNSO** writes a separate, uncompressed NSO, not a modified NUP.
 
 ** Please unpack game packages and load main files manually if automatic dumping process failed to work.
 
@@ -88,26 +105,62 @@ Logs window has everything you need when updating cheat codes.
 ## Building from Source
 
 ### Pre-Requisites For Build
-* Python 3.8+
+* 64-bit Python 3.9+ (Windows EXEs in this fork were built and tested with Python 3.12.5)
 * Packages in requirements.txt
-* [upx](https://github.com/upx/upx)
+* [upx](https://github.com/upx/upx) (optional, for the Windows build)
+
+### Apple Silicon macOS
+
+Use native arm64 Python with Tk (tested with Python 3.13) and Xcode Command Line Tools. From the repository root:
+
+```sh
+bash scripts/build-macos-arm64.sh
+open "dist/Interactive ASM Cheats Updater.app"
+```
+
+The script builds Keystone natively and bundles Python and Tk into the app. Rosetta and UPX are not needed. The macOS app stores logs under `~/Library/Application Support/Interactive ASM Cheats Updater/`. For legacy encrypted packages only, put your own `keys.txt` there or use `~/.switch/prod.keys`. No keys are included in the bundle.
 
 ### Usage For Build
 
-#### Install Python and upx
-* Don't forget to add environment variables.
+#### Windows (English and Chinese EXEs)
 
-#### Download source code
+Use 64-bit Python 3.9+ (tested with Python 3.12.5) from the repository root.
 
-#### Use any command shell you familar with to install support packages
-    cd your_source_code_root_dir
-    py -3.8 -m pip install -r requirements.txt
+Install dependencies:
 
-#### Run the project
-    py -3.8 __main__.py
-    
-#### OR build the project
-    pyinstaller -F -w -i xcw.ico __main__.py --upx-dir your_upx_root_dir
+```powershell
+cd "Interactive ASM Cheats Updater"
+python -m pip install -r requirements.txt
+```
+
+Build both EXEs from the repository root with the helper script:
+
+```powershell
+cd ..
+powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1
+```
+
+Or build directly with PyInstaller from the `Interactive ASM Cheats Updater` folder:
+
+```powershell
+python -m PyInstaller --onefile --windowed --name main_en --icon xcw.ico `
+    --collect-all keystone --collect-all zbic --collect-submodules nsz main_en.py
+python -m PyInstaller --onefile --windowed --name main_cn --icon xcw.ico `
+    --collect-all keystone --collect-all zbic --collect-submodules nsz main_cn.py
+```
+
+`--collect-all keystone` is required because PyInstaller's default analysis does not bundle `keystone.dll` from the keystone-engine wheel. UPX is optional; add `--upx-dir` to the PyInstaller command if you use it. The built EXEs are placed in `dist/`. Copy them anywhere; place your own `prod.keys` next to the EXE (or in `%USERPROFILE%\.switch\prod.keys`) only if you need encrypted NSP/NSZ/XCI/XCZ extraction. NUP archives and direct NSO files do not need keys. No key files are included in builds.
+
+#### Run the project from source
+
+From the `Interactive ASM Cheats Updater` folder:
+
+```powershell
+python main_en.py
+# or: python main_cn.py
+```
+
+`python main_en.py --self-test=report.txt` runs a packaged-module smoke test without opening the GUI and writes its report to `report.txt`.
 
 
 ## Trouble Shooting
@@ -121,7 +174,7 @@ Logs window has everything you need when updating cheat codes.
 
 3. Why this application repeating same title over and over again?
 
-    A: It happened when capstone in the application failed to recognize bytes features. Here are some major reasons: zero gap in bytes file fail to work in capstone (fixed), nsnsotool decompressing command failed (fixed), application folder structure destroyed. Please re-download this application or [create an issue](https://github.com/zzpong/Interactive-ASM-Cheats-Updater/issues/new). Please note that "out of .text or code cave border" has been fixed from 0.4.0.
+    A: This can happen when Capstone fails to recognize the byte patterns. Check that the selected executable and build ID match your cheats. If the problem persists, [create an issue](https://github.com/zzpong/Interactive-ASM-Cheats-Updater/issues/new).
 
 4. What does "main file" stand for?
 

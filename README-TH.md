@@ -1,0 +1,116 @@
+# Interactive ASM Cheats Updater — รุ่นปรับปรุงรองรับไฟล์รุ่นใหม่ (Unofficial)
+
+โปรเจกต์นี้สร้างใหม่จาก `zzpong/Interactive-ASM-Cheats-Updater` v1.1.4 โดยรวมงานปรับปรุงจาก
+`Eiffel2018/Interactive-ASM-Cheats-Updater` และ `AlexanderGatesDev/Interactive-ASM-Cheats-Updater`
+พร้อมแก้ไขเพิ่มเติมจากการตรวจ source code, library และ binary ด้วยตัวเอง
+
+## สิ่งที่รองรับ/แก้ไข
+
+- **NSO0 ของ Switch firmware 22.0.0+ (ZBIC compression, header flag bit 7)**
+  - ถอดรหัส segment แบบ raw / LZ4 / ZBIC ได้ในหน่วยความจำ รวมถึงไฟล์ที่แต่ละ segment ใช้วิธีต่างกัน (mixed)
+  - รองรับ `ExecuteOnlyMemory` (bit 6) และ hash flags (bit 3..5) โดยไม่ตีความว่าเป็น compression
+  - ตรวจ SHA-256 ของ segment ตาม hash flags และคำนวณ hash ใหม่เมื่อบันทึก
+  - ไม่ต้องใช้ `nsnsotool.exe` เดิมของ upstream (ซึ่งรองรับแค่ LZ4 และ reject flags ใหม่)
+  - รองรับ segment ว่าง (เช่น `.data` size 0) และจำกัดขนาดไฟล์/memory อย่างปลอดภัย
+- **NUP v1 (unencrypted)** รองรับการเลือก base/update ผ่านหน้า dialog และอ่าน `exefs/main` ได้โดยไม่ต้องใช้คีย์
+- **แพ็กเกจ `.nsp`, `.nsz`, `.xci`, `.xcz`** ใช้ `nsz` 5.0.0 ในการ unpack/decompress
+  - เลือกไฟล์คีย์จาก `prod.keys` ในโฟลเดอร์แอป → `%USERPROFILE%\.switch\prod.keys` → `keys.txt` เดิม (fallback)
+  - normalize ชื่อคีย์ (ตัวพิมพ์เล็ก/ใหญ่, UTF-8 BOM, comments) และตรวจ duplicate ที่ขัดแย้งกัน
+  - ตรวจสอบ extension แบบไม่สนตัวพิมพ์เล็ก/ใหญ่, หา `.tik` แบบ recursive (แก้ปัญหา XCI ที่ ticket อยู่ใน `secure`)
+  - หลีกเลี่ยงปัญหา `sys.stdout is None` ของ NSZ ใน windowed EXE และปัญหา NSZ อ่าน command-line arguments ของแอป
+- **`SaveNSO`** เขียนเป็นไฟล์ NSO0 แบบ **uncompressed** แยกต่างหาก
+  - ไม่แก้ไฟล์ input เดิม
+  - คง Build ID, segment RVAs, module name, BSS, hash flags และ `ExecuteOnlyMemory`
+  - อัปเดต SHA-256 ของ segment ที่เปิด hash check ไว้
+  - ไฟล์มีขนาดใหญ่กว่าแบบ compressed แต่เป็น NSO0 ที่ valid ตามรูปแบบ (สอดคล้องกับแนวทางของทั้ง Eiffel และ Alexander;
+    ต้นทางเดิมใช้ `nsnsotool` recompress เป็น LZ4 ซึ่งไม่รองรับ ZBIC)
+- **Library ที่ปรับปรุง**
+  - `nsz>=5.0.0,<6` (จากเดิม `>=4.2.1`) รองรับคีย์/master key รุ่นใหม่และแก้ปัญหา decompression ของ NCZ/XCZ
+  - เพิ่ม `zbic==1.0.1.post1` สำหรับ ZBIC
+  - เพิ่ม `lz4>=4.3,<5` และ `zstandard>=0.22` (ใช้ decode/encode เร็วและรองรับ NUP zstd)
+  - ปรับ `cryptography` เป็น `>=51.0.1,<52` (ทดสอบแล้วกับโค้ด AES ECB เดิม)
+  - ลบ `chardet` ที่ไม่มีการใช้งานแล้ว
+- **EXE**: build ได้ทั้ง `main_en.exe` และ `main_cn.exe` (PyInstaller onefile windowed) รวม DLL ของ
+  `keystone`, `zbic`, `capstone`, `nsz` และ module ที่ต้องใช้ทั้งหมด
+
+## วิธีวางไฟล์คีย์ `prod.keys`
+
+ไม่มีไฟล์คีย์ฝังมาในโปรเจกต์หรือใน EXE (`prod.keys` / `keys.txt` อยู่ใน `.gitignore`)
+
+วางไฟล์คีย์ได้ที่ตำแหน่งใดตำแหน่งหนึ่งต่อไปนี้ (เรียงตามลำดับที่โปรแกรมค้นหา):
+
+1. **โฟลเดอร์เดียวกับ EXE** เช่น `dist\prod.keys` (หรือโฟลเดอร์ release ที่คุณย้าย EXE ไป)
+   - ถ้ารันจาก source: `Interactive ASM Cheats Updater\prod.keys`
+2. `%USERPROFILE%\.switch\prod.keys` (เช่น `C:\Users\DarkEagle\.switch\prod.keys`)
+3. `keys.txt` เดิมในโฟลเดอร์แอป (fallback สำหรับไฟล์เก่า; แนะนำให้ใช้ `prod.keys`)
+
+หมายเหตุสำหรับคีย์รุ่นใหม่:
+- สำหรับ firmware 22.x/23.x ควรใช้ `prod.keys` ที่ได้จากเครื่องที่มีคีย์ครบ เช่น `master_key_15`/`master_key_16`,
+  `titlekek_15`/`titlekek_16`, `key_area_key_*_15`/`key_area_key_*_16`
+- `nsz` 5.0.0 (รุ่นล่าสุด ณ ตอนนี้) ยังไม่มี CRC32 checksum ที่ประกาศไว้สำหรับ `master_key_16` (firmware 23.0.0+)
+  โปรแกรมจะโหลดและ derive คีย์ต่อได้ แต่จะแสดงข้อความ `Unconfirmed: crc32(master_key_16) = ...` ใน log
+  (ไม่ใช่ error; เป็นการแจ้งว่า NSZ ไม่สามารถตรวจความถูกต้องของคีย์นี้ได้)
+- NSO เดี่ยวและ NUP ไม่ต้องใช้คีย์
+
+## การใช้งาน
+
+- เปิด `dist\main_en.exe` (อังกฤษ) หรือ `dist\main_cn.exe` (จีน)
+- โหลด Old Main / New Main:
+  - ไฟล์ `main` (NSO0) เดี่ยว — รองรับ raw/LZ4/ZBIC
+  - แพ็กเกจ `.nsp` / `.nsz` / `.xci` / `.xcz` — ต้องมีคีย์
+  - ไฟล์ `.nup` — เลือก base/update ได้จาก dialog
+- กด `SaveNSO` เพื่อบันทึก NSO0 แบบ uncompressed ที่แก้ไข cheat แล้ว (คนละไฟล์กับ input)
+
+### Smoke test ของ EXE (ไม่เปิด GUI)
+
+```powershell
+.\dist\main_en.exe --self-test=report_en.txt
+.\dist\main_cn.exe --self-test=report_th.txt
+```
+
+จะทดสอบ bundled modules (zbic/lz4/zstandard/nsz/keystone/capstone), NSO raw/LZ4/ZBIC, NUP + ZBIC main,
+การโหลดคีย์ `master_key_16` ในโหมด windowed และ (ถ้ามี) `prod.keys` ในโฟลเดอร์แอป แล้วเขียนผลลงไฟล์ report
+
+## Build จาก source (Windows)
+
+ต้องใช้ Python 3.9+ (64-bit; รุ่นนี้ build และทดสอบด้วย Python 3.12.5) และ PyInstaller:
+
+```powershell
+cd "Interactive ASM Cheats Updater"
+python -m pip install -r requirements.txt
+cd ..
+powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1
+```
+
+หรือ build ตรงด้วย PyInstaller:
+
+```powershell
+cd "Interactive ASM Cheats Updater"
+python -m PyInstaller --onefile --windowed --name main_en --icon xcw.ico `
+    --collect-all keystone --collect-all zbic --collect-submodules nsz main_en.py
+python -m PyInstaller --onefile --windowed --name main_cn --icon xcw.ico `
+    --collect-all keystone --collect-all zbic --collect-submodules nsz main_cn.py
+```
+
+> ต้องมี `--collect-all keystone` เพราะตัว hook ของ PyInstaller ไม่ได้รวม `keystone.dll`;
+> ถ้าไม่ใส่ EXE จะเปิดแล้ว error `fail to load the dynamic library`
+
+## Run tests
+
+```powershell
+python -m pip install -r "Interactive ASM Cheats Updater\requirements.txt" -r requirements-dev.txt
+python -m unittest discover -s tests -v
+```
+
+ชุดทดสอบครอบคลุม NSO raw/LZ4/ZBIC ทุก mask, การโหลด/แก้ไข/บันทึก/โหลดซ้ำ, การไม่แก้ไฟล์ input,
+NSO ที่มี segment ว่าง, NUP v1 (raw/zstd main + ZBIC main + base/update picker), การเลือกไฟล์คีย์,
+`master_key_16` ในโหมด windowed, การหาไฟล์ `.tik` แบบ recursive และ example main ของ repo
+
+## Credits / License
+
+- ต้นทาง: [zzpong/Interactive-ASM-Cheats-Updater](https://github.com/zzpong/Interactive-ASM-Cheats-Updater) (GPL-3.0)
+- แนวทาง ZBIC/LZ4 NSO + modern NSZ keys: [Eiffel2018/Interactive-ASM-Cheats-Updater](https://github.com/Eiffel2018/Interactive-ASM-Cheats-Updater)
+  และ [nso2elf](https://github.com/Eiffel2018/nso2elf) (MIT notice อยู่ใน `licenses/nso2elf-MIT.txt`)
+- แนวทาง NUP v1 loader + UI: [AlexanderGatesDev/Interactive-ASM-Cheats-Updater](https://github.com/AlexanderGatesDev/Interactive-ASM-Cheats-Updater)
+- Libraries: Keystone, Capstone, NSZ, zbic (kinnay/zbic), lz4, zstandard, cryptography
+- โปรเจกต์นี้อยู่ภายใต้ GPL-3.0 เช่นเดียวกับต้นทาง; โค้ด decode NSO จาก nso2elf อยู่ภายใต้ MIT notice ที่แนบไว้

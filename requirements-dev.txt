@@ -1,0 +1,3 @@
+# Runtime dependencies are in "Interactive ASM Cheats Updater/requirements.txt".
+# lz4 is also used directly by codec fixtures and the fast NSO decode path.
+lz4>=4.3,<5

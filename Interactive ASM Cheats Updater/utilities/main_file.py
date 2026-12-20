@@ -1,10 +1,17 @@
-import os, json, shutil, time, subprocess, chardet
-from copy import deepcopy
-from tkinter import messagebox
+import json
+from pathlib import Path
 from typing import Optional
-from asyncio.subprocess import PIPE, STDOUT
 
 from utilities.exception import MainNSOError
+from utilities.nso_codec import (
+    ConversionError,
+    MAX_INPUT,
+    read_nso,
+    decompress_nso,
+    refresh_hashes,
+)
+
+MAX_NSO_SIZE = MAX_INPUT
 
 
 def bytearray_slice(bytearray, loc, byteorderbig = False):
@@ -24,8 +31,6 @@ class MainNSOStruct:
         self.file_path = file_path
         self.logger = globalInfo.logger
         self.msg_map = globalInfo.msg_map
-        self.back_path = globalInfo.back_path
-        self.tool_path = globalInfo.tool_path
 
         self.Magic = ''
         self.Flags = bytearray(4)
@@ -45,64 +50,39 @@ class MainNSOStruct:
         self.NSORaw4Mod = bytearray()
         self.mainFuncFile = bytearray()
 
-    def process_file(self):
-        if not self.is_NSO_file():
-            raise MainNSOError(generate_msg(self.msg_map['NOT NSO File']))
-        else:
-            if self.is_Compressed():
-                self.decompress()
-            self.get_struct_from_file()
-            self.get_mainfunc_file()
-
-            return True
-
-    def decompress(self):
-        file_name = os.path.basename(self.file_path)
-        if not os.path.exists(self.back_path):
-            os.makedirs(self.back_path)
-       
-        back_file_path = os.path.join(self.back_path, f'{file_name}_❀{int(time.time())}.bak')
-        shutil.copyfile(self.file_path, back_file_path)
-        if not os.path.exists(os.path.join(self.tool_path, 'nsnsotool.exe')):
-            messagebox.showerror(title='Error', message=generate_msg(self.msg_map['nsnsotool missing']))
-            raise MainNSOError(MainNSOError(generate_msg(self.msg_map['nsnsotool missing'])))
-
-        try:
-            process = subprocess.Popen(["cmd"], shell=False, close_fds=True, stdout=PIPE, stdin=PIPE, stderr=STDOUT)
-            commands = ('cd tools\n'
-                        f'nsnsotool "{self.file_path}"\n'
-                    )
-            outs, errs = process.communicate(commands.encode('utf-8'))
-            content = self.decode_outs_from_system(outs)
-            if content is not None:
-                print(*content, sep="\n")
-        except Exception as e:
-            messagebox.showerror(title='Error', message=generate_msg(self.msg_map['nsnsotool warning']))
-            raise MainNSOError(MainNSOError(generate_msg(self.msg_map['nsnsotool warning'])))
-        
-        self.logger.info(generate_msg(self.msg_map['NSO file decompressed']))
-
-    def decode_outs_from_system(self, outs):
-        encode_type = chardet.detect(outs)['encoding']
-        try:
-            contents = [z.strip() for z in outs.decode(encode_type).split('\n') if z]
-        except:
+    def process_file(self, data: Optional[bytes] = None) -> bool:
+        if data is None:
             try:
-                contents = [z.strip() for z in outs.decode('latin-1').split('\n') if z]
-            except:
-                try:
-                    contents = [z.strip() for z in outs.decode('latin-1', 'ignore').split('\n') if z]
-                except:
-                    contents = None
+                data = read_nso(self.file_path)
+            except ConversionError as exc:
+                raise MainNSOError(str(exc)) from exc
+        if data[:4] != b'NSO0':
+            raise MainNSOError(generate_msg(self.msg_map['NOT NSO File']))
+        try:
+            decoded = decompress_nso(data)
+        except ConversionError as exc:
+            raise MainNSOError(str(exc)) from exc
+        flags = int.from_bytes(data[12:16], 'little')
+        if flags & 7:
+            self.logger.info(generate_msg(self.msg_map['NSO file decompressed']))
+        self.NSORaw = bytearray(decoded)
+        self.get_struct_from_file()
+        self.mainFuncFile = self.NSORaw[bytes_to_int(self.textFileOffset):bytes_to_int(self.textFileEnd)]
+        return True
 
-        return contents
+    def export_bytes(self) -> bytes:
+        """Return a valid uncompressed NSO0 with refreshed checked hashes."""
+        try:
+            return refresh_hashes(self.NSORaw4Mod)
+        except ConversionError as exc:
+            raise MainNSOError(str(exc)) from exc
+
+    def save(self, file_path: str) -> None:
+        Path(file_path).write_bytes(self.export_bytes())
 
     def get_struct_from_file(self):
-        buf = bytearray(os.path.getsize(self.file_path))
-        with open(self.file_path, 'rb') as fp:
-            fp.readinto(buf)
-        self.NSORaw = buf
-        self.NSORaw4Mod = deepcopy(self.NSORaw)
+        buf = self.NSORaw
+        self.NSORaw4Mod = buf.copy()
 
         self.Magic = bytearray_slice(buf, 0, byteorderbig = False).decode('unicode_escape')
         self.Flags = bytearray_slice(buf, 3, byteorderbig = False)
@@ -114,52 +94,49 @@ class MainNSOStruct:
         self.rodataMemoryOffset = bytearray_slice(buf, 9, byteorderbig = True)
         self.rodataDecompSize = bytearray_slice(buf, 10, byteorderbig = True)
 
-        offset = 16 
+        offset = 16
         self.ModuleId = ''.join('{:02x}'.format(x) for x in buf[4*offset : 8+4*offset])
         self.textFileEnd = (bytes_to_int(self.textFileOffset) +
-                        bytes_to_int(self.textDecompSize)).to_bytes(4, byteorder='big', signed=False)
-        
+                            bytes_to_int(self.textDecompSize)).to_bytes(4, byteorder='big', signed=False)
+
         if self.has_code_cave():
             self.codeCaveStart = (bytes_to_int(self.textMemoryOffset) +
-                    bytes_to_int(self.textDecompSize)).to_bytes(4, byteorder='big', signed=False)
+                                  bytes_to_int(self.textDecompSize)).to_bytes(4, byteorder='big', signed=False)
             self.codeCaveEnd = self.rodataMemoryOffset
         else:
             self.codeCaveStart = bytearray.fromhex('00000000')
             self.codeCaveEnd = bytearray.fromhex('00000000')
-    
-    def get_mainfunc_file(self):
-        if self.is_NSO_file():
-            self.mainFuncFile = self.NSORaw[bytes_to_int(self.textFileOffset) : bytes_to_int(self.textFileEnd)]
 
     def is_NSO_file(self):
-        buf = bytearray(os.path.getsize(self.file_path))
         with open(self.file_path, 'rb') as fp:
-            fp.readinto(buf)
-        self.Magic = bytearray_slice(buf, 0, byteorderbig = False).decode('unicode_escape')
-        return self.Magic == 'NSO0'
+            magic = fp.read(4)
+        self.Magic = magic.decode('ascii', errors='replace')
+        return magic == b'NSO0'
 
     def is_Compressed(self):
-        buf = bytearray(os.path.getsize(self.file_path))
         with open(self.file_path, 'rb') as fp:
-            fp.readinto(buf)
-        self.Flags = bytearray_slice(buf, 3, byteorderbig = False)
-        return sum(self.Flags) != 0
-    
+            fp.seek(12)
+            self.Flags = bytearray(fp.read(4))
+        # Only bits 0..2 mean a segment is compressed. Hash bits, the
+        # ExecuteOnlyMemory bit and the ZBIC selector bit are not "compressed"
+        # on their own.
+        return bool(int.from_bytes(self.Flags, 'little') & 7)
+
     def is_main_addr(self, addr):
         return addr in range(bytes_to_int(self.textFileOffset), bytes_to_int(self.textFileEnd))
 
     def has_code_cave(self):
         return (bytes_to_int(self.rodataMemoryOffset) -
                 (bytes_to_int(self.textDecompSize) +
-                  bytes_to_int(self.textMemoryOffset)) ) > 0
-    
+                 bytes_to_int(self.textMemoryOffset))) > 0
+
     def modify(self, addr, bytes_content, in_code_cave = False):
         if in_code_cave and not self.has_code_cave():
             return
 
         self.NSORaw4Mod[bytes_to_int(self.textFileOffset) + addr :
                         bytes_to_int(self.textFileOffset) + addr + len(bytes_content)] = bytes_content
-            
+
     def to_Json(self, file_path: Optional[str] = None):
         code_cave = {
                         "start": self.codeCaveStart.hex(),

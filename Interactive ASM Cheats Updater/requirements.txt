@@ -1,6 +1,8 @@
 capstone>=4.0.2
 keystone-engine>=0.9.2
 pyinstaller>=4.5.1
-nsz>=4.2.1
-cryptography~=41.0.1
-chardet==5.2.0
+nsz>=5.0.0,<6
+cryptography>=51.0.1,<52
+lz4>=4.3,<5
+zstandard>=0.22
+zbic==1.0.1.post1

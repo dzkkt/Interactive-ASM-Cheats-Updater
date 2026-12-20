@@ -353,8 +353,11 @@ localization = {
                 "Logs:": "Logs:",
                 "New Codes Output:": "New Codes Output:",
                 "New Codes Output with BID:": """[f'New Codes <BID {self.new_main_file.ModuleId.upper()}>:']""",
-                "Load Old Main NSO File": "Load Old Main NSO File",
-                "Load New Main NSO File": "Load New Main NSO File",
+                "Load Old Main NSO File": "Load Old Main File or Game Package",
+                "Load New Main NSO File": "Load New Main File or Game Package",
+                "Select NUP Version": "Select an executable version",
+                "NUP base": "Base game",
+                "NUP update": "Update",
                 "Save New Codes": "Save New Codes",
                 "Save New NSO": "Save New NSO",
                 "Old Assembly Codes:": "Old Assembly Codes:",
@@ -385,7 +388,7 @@ localization = {
             },
             "msg_map":
             {
-                "request keys": """['No "keys.txt" found in the root of this app, cannot extract game packages.']""",
+                "request keys": """['This package requires keys.txt in the application data directory or ~/.switch/prod.keys.']""",
                 "required title key version": """[f'Required "titlekek_{hex(masterKeyRev-1)[2:].zfill(2)}" not found in "keys.txt"!']""",
                 "required master key version": """[f'Required "master_key_{hex(masterKeyRev-1)[2:].zfill(2)}" not found in "keys.txt"!']""",
                 ".nso extraction failed": """['Extracting "main" from game package failed']""",
@@ -398,9 +401,6 @@ localization = {
                 "NSO file decompressed": """['NSO file decompressed.']""",
                 "BID message": """[f'BID of the old codes should be "{self.old_main_file.ModuleId.upper()}".']""",
                 "Pre-process message": """['080X0000 codes have been splited into 04 atom codes.']""",
-
-                "nsnsotool warning": """['nsnsotool failed working']""",
-                "nsnsotool missing": """['tools/nsnsotool.exe missing']""",
 
                 "Wing length check message": """['Wing length must be int or list, eg. "20", "[15,10]". Setting to default value.']""",
                 "Extra wing length check message": """['Extra wing length must be int or list, eg. "20", "[15,10]". Setting to default value.']""",
@@ -443,8 +443,11 @@ localization = {
                 "Logs:": "提示：",
                 "New Codes Output:": "新金手指输出：",
                 "New Codes Output with BID:": """[f'新金手指 <BID {self.new_main_file.ModuleId.upper()}>：']""",
-                "Load Old Main NSO File": "载入金手指对应Main文件",
-                "Load New Main NSO File": "载入目标Main文件",
+                "Load Old Main NSO File": "载入金手指对应的 Main 文件或游戏包",
+                "Load New Main NSO File": "载入目标 Main 文件或游戏包",
+                "Select NUP Version": "选择可执行文件版本",
+                "NUP base": "游戏本体",
+                "NUP update": "更新",
                 "Save New Codes": "保存新金手指",
                 "Save New NSO": "保存新NSO",
                 "Old Assembly Codes:": "旧版ASM源码：",
@@ -475,7 +478,7 @@ localization = {
             },
             "msg_map":
             {
-                "request keys": """['本程序根目录下未找到 "keys.txt" 文件，无法自动解包游戏。']""",
+                "request keys": """['此游戏包需要应用数据目录下的 keys.txt，或 ~/.switch/prod.keys。']""",
                 "required title key version": """[f'"keys.txt"中未找到"titlekek_{hex(masterKeyRev-1)[2:].zfill(2)}"!']""",
                 "required master key version": """[f'"keys.txt"中未找到"master_key_{hex(masterKeyRev-1)[2:].zfill(2)}"!']""",
                 ".nso extraction failed": """['从游戏包提取 "main" 文件失败']""",
@@ -488,9 +491,6 @@ localization = {
                 "NSO file decompressed": """['已自动解压main文件']""",
                 "BID message": """[f'旧金手指文件名（BID）必须为 "{self.old_main_file.ModuleId.upper()}"']""",
                 "Pre-process message": """['080X0000金手指代码已自动缩减为04原子代码']""",
-
-                "nsnsotool warning": """['nsnsotool未正常工作']""",
-                "nsnsotool missing": """['tools/nsnsotool.exe文件丢失']""",
 
                 "Wing length check message": """['翼展宽度必须为整数，如："20"，"[15,10]"']""",
                 "Extra wing length check message": """['额外翼展宽度必须为整数，如："20"，"[15,10]"']""",

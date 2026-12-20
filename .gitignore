@@ -1,0 +1,11 @@
+/build/
+/dist/
+__pycache__/
+*.py[cod]
+.DS_Store
+*.spec
+
+# Never commit user key files.
+prod.keys
+keys.txt
+*.keys

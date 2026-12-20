@@ -1,6 +1,6 @@
-from asyncio.subprocess import PIPE, STDOUT
-import tkinter, os, base64, webbrowser, re, time, json, sys
-from tkinter import dialog
+import tkinter, base64, webbrowser, re, time, json, sys
+from tempfile import TemporaryDirectory
+from tkinter import simpledialog, ttk
 from copy import deepcopy
 from capstone import *
 from keystone import *
@@ -12,7 +12,8 @@ import tkinter.font as tkFont
 
 from sources.base64_icon import *
 from utilities.game_package import GamePackage
-from utilities.main_file import *
+from utilities.main_file import MainNSOStruct
+from utilities.nup import NupArchive
 from utilities.code_structer import CodeStruct, PseudoStack
 from utilities.bytes_process import *
 from utilities.exception import GamePackageError
@@ -224,6 +225,21 @@ class MidASMDataContainer():
         return self.branch_target_list[self.branch_target_index]
 
 
+class NupVersionDialog(simpledialog.Dialog):
+    def __init__(self, parent, title, labels):
+        self.labels = labels
+        super().__init__(parent, title)
+
+    def body(self, master):
+        self.versions = ttk.Combobox(master, values=self.labels, state='readonly', width=52)
+        self.versions.current(0)
+        self.versions.pack(padx=8, pady=8)
+        return self.versions
+
+    def apply(self):
+        self.result = self.versions.current()
+
+
 class CodeUpdaterInterface:
     def __init__(self, globalInfo):
         self.globalInfo = globalInfo
@@ -234,17 +250,11 @@ class CodeUpdaterInterface:
         self.logger = globalInfo.logger
         self.logger.open()
 
-        self.init_game_package_decomp(globalInfo)
-
         self.init_UI_param()
 
         self.mainWin.mainloop()
 
     def init_global_param(self, globalInfo):
-        self.log_path = globalInfo.log_path
-        self.back_path = globalInfo.back_path
-        self.tool_path = globalInfo.tool_path
-
         self.hints_map = globalInfo.hints_map
         self.btn_map = globalInfo.btn_map
         self.msg_map = globalInfo.msg_map
@@ -259,10 +269,12 @@ class CodeUpdaterInterface:
         self.mainWin = tkinter.Tk()
         self.mainWin.title(globalInfo.title)
 
-        self.generate_icon('xcw.ico', xcw_ico)
-        self.mainWin.iconbitmap("xcw.ico")
+        if sys.platform == 'win32':
+            with TemporaryDirectory() as icon_dir:
+                icon_path = Path(icon_dir, 'xcw.ico')
+                icon_path.write_bytes(base64.b64decode(xcw_ico))
+                self.mainWin.iconbitmap(str(icon_path))
         self.mainWin.geometry('1400x800')
-        os.remove("xcw.ico")
 
         default_font = tkFont.nametofont("TkFixedFont")
         default_font.configure(family="Helvetica")
@@ -494,23 +506,12 @@ class CodeUpdaterInterface:
         self.menuOut.add_command(label=self.btn_map['copy'], command=self.copyOut)
         self.output_cheats_text.bind("<Button-3>", self.popupmenuOut)
 
-    def init_game_package_decomp(self, globalInfo):
-        try:
-            self.gamePackage = GamePackage(globalInfo)
-        except Exception as e:
-            self.logger.exception(e)
-
     def init_UI_param(self):
         self.old_is_NSO_file = False
         self.new_is_NSO_file = False
         self.is_initialized = False
         self.is_ended = False
 
-    def generate_icon(self, pic_name, pic_base64):
-        image = open(pic_name, 'wb')
-        image.write(base64.b64decode(pic_base64))
-        image.close()
-    
     # right-click functions
     def selectall(self, event=None):
         self.input_cheats_text.focus_set() 
@@ -532,35 +533,49 @@ class CodeUpdaterInterface:
     def popupmenuOut(self, event):
         self.menuOut.post(event.x_root, event.y_root)
 
-    def load_file(self, file_path: str, is_old_file = True):
-        if file_path == '':
-            return
-        
-        if Path(file_path).suffix.lower() in self.supported_package_type:
+    def load_file(self, file_path: str, is_old_file = True) -> bool:
+        suffix = Path(file_path).suffix.lower()
+        entry_text = file_path
+        data = None
+        if suffix == '.nup':
+            with open(file_path, 'rb') as stream:
+                archive = NupArchive(stream)
+                labels = []
+                for main in archive.mains:
+                    kind = self.hints_map['NUP update' if main.is_update else 'NUP base']
+                    labels.append(f'{kind} - {main.version}')
+                selected = 0
+                if len(labels) > 1:
+                    selected = NupVersionDialog(self.mainWin, self.hints_map['Select NUP Version'], labels).result
+                    if selected is None:
+                        return False
+                data = archive.read_main(archive.mains[selected])
+                entry_text = f'{file_path} [{labels[selected]}]'
+        elif suffix in self.supported_package_type:
             messagebox.showwarning(title='Warning', message='\n'.join(eval(self.msg_map['Unpack Warning'])))
-            
             out_redir = Stdout_Redirect(self)  # pipeline redirect
-            updated_file_path = self.gamePackage.get_main_file(file_path)
-            out_redir.restore_std()
+            try:
+                updated_file_path = GamePackage(self.globalInfo).get_main_file(file_path)
+            finally:
+                out_redir.restore_std()
             if updated_file_path is None:
                 raise GamePackageError('\n'.join(eval(self.msg_map['.nso extraction failed'])))
-            if is_old_file:
-                self.update_old_file_entry(updated_file_path)
-            else:
-                self.update_new_file_entry(updated_file_path)
-            file_path = updated_file_path
-        
-        if is_old_file:
-            self.old_main_file = MainNSOStruct(file_path, self.globalInfo)
-            self.old_is_NSO_file = self.old_main_file.process_file()
-            self.input_cheats_script.config(text='\n'.join(eval(self.hints_map['Input Old Codes with BID:'])))
-        else:
-            self.new_main_file = MainNSOStruct(file_path, self.globalInfo)
-            self.new_is_NSO_file = self.new_main_file.process_file()
-            self.output_cheats_script.config(text='\n'.join(eval(self.hints_map['New Codes Output with BID:'])))
+            entry_text = file_path = updated_file_path
 
+        main_file = MainNSOStruct(file_path, self.globalInfo)
+        main_file.process_file(data)
         if is_old_file:
+            self.old_main_file = main_file
+            self.old_is_NSO_file = True
+            self.update_old_file_entry(entry_text)
+            self.input_cheats_script.config(text='\n'.join(eval(self.hints_map['Input Old Codes with BID:'])))
             messagebox.showinfo(title='Info', message='\n'.join(eval(self.msg_map['BID message'])))
+        else:
+            self.new_main_file = main_file
+            self.new_is_NSO_file = True
+            self.update_new_file_entry(entry_text)
+            self.output_cheats_script.config(text='\n'.join(eval(self.hints_map['New Codes Output with BID:'])))
+        return True
 
     def update_old_file_entry(self, msg: str):
         self.old_file_entry.config(state=NORMAL)
@@ -579,32 +594,22 @@ class CodeUpdaterInterface:
             self.output_cheats_script.config(text=self.hints_map['New Codes Output:'])
 
     def load_old_file(self):
-        file_path = filedialog.askopenfilename(title=self.hints_map['Load Old Main NSO File'], filetypes=[('All Files', '*')])
-        self.update_old_file_entry(file_path)
-
-        self.old_is_NSO_file = False
-        try:
-            self.load_file(file_path, is_old_file = True)
-        except Exception as e:
-            self.logger.exception(e)
-        if self.new_is_NSO_file and self.old_is_NSO_file:
-            self.btn_after_load(True)
-        else:
-            self.btn_after_load(False)
+        self.open_main_file(is_old_file=True)
 
     def load_new_file(self):
-        file_path = filedialog.askopenfilename(title=self.hints_map['Load New Main NSO File'], filetypes=[('All Files', '*')])
-        self.update_new_file_entry(file_path)
+        self.open_main_file(is_old_file=False)
 
-        self.new_is_NSO_file = False
+    def open_main_file(self, is_old_file: bool):
+        title = 'Load Old Main NSO File' if is_old_file else 'Load New Main NSO File'
+        file_path = filedialog.askopenfilename(title=self.hints_map[title], filetypes=[('All Files', '*')])
+        if not file_path:
+            return
         try:
-            self.load_file(file_path, is_old_file = False)
-        except Exception as e:
-            self.logger.exception(e)
-        if self.new_is_NSO_file and self.old_is_NSO_file:
-            self.btn_after_load(True)
-        else:
-            self.btn_after_load(False)
+            if self.load_file(file_path, is_old_file):
+                self.btn_after_load(self.new_is_NSO_file and self.old_is_NSO_file)
+        except (OSError, ValueError) as exc:
+            self.logger.exception(exc)
+            messagebox.showerror(title='Error', message=str(exc), parent=self.mainWin)
 
     def input_cheats_text_in(self):
         return self.input_cheats_text.get('1.0', END)
@@ -1478,6 +1483,8 @@ class CodeUpdaterInterface:
         file_path = filedialog.asksaveasfilename(title = self.hints_map['Save New NSO'],
                         initialfile = f'main',
                         filetypes = [('All Files', '*')])
+        if not file_path:
+            return
 
         code_struct = self.code.code_struct
         for code_num in code_struct:
@@ -1503,23 +1510,10 @@ class CodeUpdaterInterface:
 
                 self.new_main_file.modify(code_chunk['processed']['allocated_addr'], bytes_content, in_code_cave = code_chunk['contents']['in_code_cave'])
 
-        if file_path != '':
-            with open(file = file_path, mode = 'wb') as file:
-                file.seek(0)
-                file.truncate()
-                file.write(self.new_main_file.NSORaw4Mod)
-                messagebox.showinfo(title='Info', message='\n'.join(eval(self.msg_map['NSO File Saved'])))
-            
-            try:
-                if os.path.exists(os.path.join(self.tool_path, 'nsnsotool.exe')):
-                    process = subprocess.Popen(["cmd"], shell=False, close_fds=True, stdout=PIPE, stdin=PIPE, stderr=STDOUT)
-                    commands = ('cd tools\n'
-                                f'nsnsotool "{file_path}"\n'
-                            )
-                    process.communicate(commands.encode('utf-8'))
-                else:
-                    messagebox.showerror(title='Error', message='\n'.join(eval(self.msg_map['nsnsotool missing'])))
-
-            except Exception as e:
-                messagebox.showwarning(title='Warning', message='\n'.join(eval(self.msg_map['nsnsotool warning'])))
-                self.logger.exception(e)  
+        try:
+            self.new_main_file.save(file_path)
+        except (OSError, ValueError) as exc:
+            self.logger.exception(exc)
+            messagebox.showerror(title='Error', message=str(exc), parent=self.mainWin)
+        else:
+            messagebox.showinfo(title='Info', message='\n'.join(eval(self.msg_map['NSO File Saved'])))

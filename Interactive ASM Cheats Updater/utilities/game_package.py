@@ -1,36 +1,70 @@
-import os, re
+import io, os, re, sys
 from pathlib import Path
 from tkinter import messagebox
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.backends import default_backend
-from utilities.NszDecompressor import decompress as NszDecompress  # Hints: modified progress bar for tkinter
-from nsz.Fs import factory
 from struct import unpack
 from os import listdir
 from utilities.aes128 import AESECB,AESXTS,AESCTR
 from utilities.exception import GamePackageError
+from utilities.key_file import select_key_file, read_keys
+
+
+def _import_nsz(module_name, attr=None):
+    """Import NSZ lazily without letting NSZ's argv parser see app arguments."""
+    saved_argv = sys.argv
+    sys.argv = saved_argv[:1]
+    try:
+        module = __import__(module_name, fromlist=[attr] if attr else None)
+        return getattr(module, attr) if attr else module
+    finally:
+        sys.argv = saved_argv
 
 
 class GamePackage:
     def __init__(self, globalInfo):
         self.key_path = globalInfo.root_path
+        self.logger = globalInfo.logger
         self.msg_map = globalInfo.msg_map
         self.keys = self.get_keys()
 
     def get_keys(self):
-        keys = {}
-        key_file = Path(os.path.join(self.key_path, 'keys.txt'))
-        if not key_file.is_file():
-            key_file = Path.home().joinpath('.switch', 'prod.keys')
-        if not key_file.is_file():
-            messagebox.showwarning(title='Warning', message='\n'.join(eval(self.msg_map['request keys'])))
-            raise GamePackageError('Keys not found!')
-        with open(key_file, encoding="utf8") as f:
-            for line in f.readlines():
-                pattern = re.match('\s*([a-z0-9_]+)\s*=\s*([A-F0-9]+)\s*', line, re.I)
-                if pattern:
-                    keys[pattern.group(1)] = bytes.fromhex(pattern.group(2))
-        return keys
+        try:
+            self.key_file = select_key_file(self.key_path)
+            return read_keys(self.key_file)
+        except (OSError, ValueError) as exc:
+            raise GamePackageError(str(exc)) from exc
+
+    def load_nsz_keys(self):
+        # The NSZ parser and our extractor must use the same selected file.
+        Keys = _import_nsz('nsz.nut', 'Keys')
+        # Seed canonical names from the same parser as our extractor. NSZ's
+        # reader does not normalize case or a UTF-8 BOM; keep keys in memory.
+        self.keys = read_keys(self.key_file)
+        Keys.keys.clear()
+        Keys.keys.update({name: value.hex() for name, value in self.keys.items()})
+        Keys.titleKeks.clear()
+        Keys.keyAreaKeys.clear()
+        Keys.keys_loaded = False
+        # NSZ prints messages through sys.stdout. Windowed PyInstaller EXEs
+        # start with sys.stdout = None, so capture those messages safely and
+        # forward them to the application log instead of raising AttributeError.
+        capture = None
+        old_stdout = sys.stdout
+        if old_stdout is None:
+            capture = io.StringIO()
+            sys.stdout = capture
+        try:
+            loaded = Keys.load(str(self.key_file))
+        finally:
+            if capture is not None:
+                sys.stdout = old_stdout
+        if capture is not None and capture.getvalue():
+            for line in capture.getvalue().splitlines():
+                if line.strip():
+                    self.logger.info(line)
+        if not loaded:
+            raise GamePackageError('NSZ could not validate the selected keys file')
 
     def find_largest_file(self, path) -> str:
         largest_file = {'name': None, 'size': 0}
@@ -195,8 +229,15 @@ class GamePackage:
         return files
 
     def check_ticket(self, extract_path):
-        for path in self.expandFiles(extract_path):
-            if path.suffix == '.tik':
+        root = Path(extract_path)
+        if root.is_file():
+            candidates = [root]
+        elif root.is_dir():
+            candidates = sorted(root.rglob('*'))
+        else:
+            candidates = []
+        for path in candidates:
+            if path.is_file() and path.suffix.lower() == '.tik':
                 return str(path)
         return None
 
@@ -205,44 +246,50 @@ class GamePackage:
         for hfs0 in container.hfs0:
             secureIn = hfs0
             if file_type == 'xci':
-                secureIn.unpack(out_folder.joinpath(hfs0._path), "^.*\.(nca|tik)$")
+                secureIn.unpack(out_folder.joinpath(hfs0._path), r"(?i)^.*\.(nca|tik)$")
             elif file_type == 'xcz':
-                secureIn.unpack(out_folder.joinpath(hfs0._path), "^.*\.(ncz|tik)$")
+                secureIn.unpack(out_folder.joinpath(hfs0._path), r"(?i)^.*\.(ncz|tik)$")
 
-        tik_path = self.check_ticket(out_folder.joinpath(hfs0._path))
+        tik_path = self.check_ticket(out_folder)
         if file_type == 'xci':
             nca_path = self.find_largest_file(str(out_folder.joinpath('secure')))
         elif file_type == 'xcz':
+            NszDecompress = _import_nsz('utilities.NszDecompressor', 'decompress')
+
             main_nsz_path = Path(self.find_largest_file(str(out_folder.joinpath('secure'))))
             if not out_folder.joinpath('decompressed_nca').exists():
                 os.makedirs(out_folder.joinpath('decompressed_nca'))
             NszDecompress(main_nsz_path,
                 out_folder.joinpath('decompressed_nca'), None)
-            nca_path = str(out_folder.joinpath('decompressed_nca', main_nsz_path.name))[:-1] + 'a'
+            nca_path = str(out_folder.joinpath('decompressed_nca', main_nsz_path.with_suffix('.nca').name))
         
         return (tik_path, nca_path)
     
     def get_nca_from_nsx(self, container, out_folder, file_type):
         out_folder = Path(str(out_folder) + '_' + file_type)
         if file_type == 'nsp':
-            container.unpack(out_folder, "^.*\.(nca|tik)$")
+            container.unpack(out_folder, r"(?i)^.*\.(nca|tik)$")
         elif file_type == 'nsz':
-            container.unpack(out_folder, "^.*\.(ncz|tik)$")
+            container.unpack(out_folder, r"(?i)^.*\.(ncz|tik)$")
 
         tik_path = self.check_ticket(out_folder)
         if file_type == 'nsp':
             nca_path = self.find_largest_file(str(out_folder))
         elif file_type == 'nsz':
+            NszDecompress = _import_nsz('utilities.NszDecompressor', 'decompress')
+
             main_nsz_path = Path(self.find_largest_file(str(out_folder)))
             if not out_folder.joinpath('decompressed_nca').exists():
                 os.makedirs(out_folder.joinpath('decompressed_nca'))
             NszDecompress(main_nsz_path,
                 out_folder.joinpath('decompressed_nca'), None)
-            nca_path = str(out_folder.joinpath('decompressed_nca', main_nsz_path.name))[:-1] + 'a'
+            nca_path = str(out_folder.joinpath('decompressed_nca', main_nsz_path.with_suffix('.nca').name))
 
         return (tik_path, nca_path)
 
     def get_main_file(self, game_path) -> str:
+        factory = _import_nsz('nsz.Fs', 'factory')
+
         game_path = Path(game_path).resolve()
         nca_path = None
         tik_path = None
@@ -251,7 +298,9 @@ class GamePackage:
         
         game_path_str = str(game_path)
         out_folder = game_path.parent.absolute().joinpath(game_path.stem)
-        container = factory(game_path)
+        self.load_nsz_keys()
+        # NSZ's factory dispatches on the suffix case-sensitively.
+        container = factory(Path('game' + game_path.suffix.lower()))
         container.open(game_path_str, 'rb')
         print('\n'.join(eval(self.msg_map['Extract NCA'])))
         if game_path.suffix.lower() == '.xcz':
