@@ -52,6 +52,13 @@
   (ไม่ใช่ error; เป็นการแจ้งว่า NSZ ไม่สามารถตรวจความถูกต้องของคีย์นี้ได้)
 - NSO เดี่ยวและ NUP ไม่ต้องใช้คีย์
 
+### หากขึ้นข้อความ `NSZ could not validate the selected keys file`
+
+ข้อความนี้หมายถึงไฟล์คีย์ที่เลือกใช้ไม่ผ่านการตรวจของ NSZ (ไม่ใช่ปัญหา NSO/ZBIC) รุ่นนี้จะระบุสาเหตุต่อท้ายให้ด้วย เช่น
+`missing required keys: ...` (ไฟล์คีย์ขาดคีย์พื้นฐานที่ต้องใช้ derive เช่น `aes_kek_generation_source`,
+`titlekek_source`) หรือ `incorrect key value/checksum: master_key_XX` (ค่าคีย์ไม่ตรงกับ checksum ที่ NSZ รู้จัก)
+ให้ใช้ `prod.keys` ที่ dump จากเครื่องแบบครบถ้วน (ไม่ใช่ `title.keys` หรือไฟล์บางส่วน) และตรวจว่าวางไว้ในตำแหน่งที่ถูกต้อง
+
 ## การใช้งาน
 
 - เปิด `dist\main_en.exe` (อังกฤษ) หรือ `dist\main_cn.exe` (จีน)

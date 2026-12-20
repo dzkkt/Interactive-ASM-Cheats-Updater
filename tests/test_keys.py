@@ -101,6 +101,49 @@ class KeyCompatibility(unittest.TestCase):
                 self.assertEqual(Keys.getMasterKey(0x15), dummy['master_key_15'])
                 self.assertTrue(Keys.keys_loaded)
 
+    def test_load_failure_reports_missing_and_invalid_key_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, 'prod.keys').write_text('master_key_14 = ' + '01'*16 + '\n')
+            old_stdout = sys.stdout
+            try:
+                sys.stdout = io.StringIO()
+                package = GamePackage(SimpleNamespace(root_path=tmp, logger=Mock(), msg_map={}))
+                with patch.dict(Keys.keys, {}, clear=True), \
+                     patch.object(Keys, 'titleKeks', []), \
+                     patch.object(Keys, 'keyAreaKeys', []):
+                    with self.assertRaises(GamePackageError) as caught:
+                        package.load_nsz_keys()
+            finally:
+                sys.stdout = old_stdout
+            text = str(caught.exception)
+            self.assertIn('missing required keys', text)
+            self.assertIn('aes_kek_generation_source', text)
+            self.assertIn('titlekek_source', text)
+            self.assertIn('prod.keys', text)
+
+        names = ['aes_kek_generation_source', 'aes_key_generation_source', 'titlekek_source',
+                 'key_area_key_application_source', 'key_area_key_ocean_source',
+                 'key_area_key_system_source', 'master_key_14']
+        dummy = {name: bytes([i + 1]) * 16 for i, name in enumerate(names)}
+        checksums = {name: crc32(value) for name, value in dummy.items()}
+        checksums['master_key_14'] = crc32(b'different-value!')
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, 'prod.keys').write_text('\n'.join(f'{k} = {v.hex()}' for k, v in dummy.items()))
+            old_stdout = sys.stdout
+            try:
+                sys.stdout = io.StringIO()
+                package = GamePackage(SimpleNamespace(root_path=tmp, logger=Mock(), msg_map={}))
+                with patch.dict(Keys.keys, {}, clear=True), \
+                     patch.object(Keys, 'titleKeks', []), \
+                     patch.object(Keys, 'keyAreaKeys', []), \
+                     patch.dict(Keys.crc32_checksum, checksums, clear=True):
+                    with self.assertRaises(GamePackageError) as caught:
+                        package.load_nsz_keys()
+            finally:
+                sys.stdout = old_stdout
+            text = str(caught.exception)
+            self.assertIn('incorrect key value/checksum: master_key_14', text)
+
     def test_master_key_16_and_windowed_stdout_none(self):
         names = ['aes_kek_generation_source', 'aes_key_generation_source', 'titlekek_source',
                  'key_area_key_application_source', 'key_area_key_ocean_source',

@@ -46,25 +46,41 @@ class GamePackage:
         Keys.titleKeks.clear()
         Keys.keyAreaKeys.clear()
         Keys.keys_loaded = False
-        # NSZ prints messages through sys.stdout. Windowed PyInstaller EXEs
-        # start with sys.stdout = None, so capture those messages safely and
-        # forward them to the application log instead of raising AttributeError.
-        capture = None
+        # NSZ prints messages through sys.stdout. Capture them always so the
+        # details reach the log file/UI and a windowed EXE (sys.stdout = None)
+        # can never raise AttributeError inside NSZ's Print helper.
         old_stdout = sys.stdout
-        if old_stdout is None:
-            capture = io.StringIO()
-            sys.stdout = capture
+        capture = io.StringIO()
+        sys.stdout = capture
         try:
             loaded = Keys.load(str(self.key_file))
         finally:
-            if capture is not None:
-                sys.stdout = old_stdout
-        if capture is not None and capture.getvalue():
-            for line in capture.getvalue().splitlines():
+            sys.stdout = old_stdout
+        nsz_output = capture.getvalue()
+        if nsz_output:
+            for line in nsz_output.splitlines():
                 if line.strip():
                     self.logger.info(line)
+            if old_stdout is not None:
+                try:
+                    old_stdout.write(nsz_output)
+                except Exception:
+                    pass
         if not loaded:
-            raise GamePackageError('NSZ could not validate the selected keys file')
+            required = ('aes_kek_generation_source', 'aes_key_generation_source',
+                        'titlekek_source', 'key_area_key_application_source',
+                        'key_area_key_ocean_source', 'key_area_key_system_source')
+            missing = [name for name in required if name not in self.keys]
+            invalid = list(getattr(Keys, 'incorrect_keys_revisions', []) or [])
+            reasons = []
+            if missing:
+                reasons.append('missing required keys: ' + ', '.join(missing))
+            if invalid:
+                reasons.append('incorrect key value/checksum: ' + ', '.join(invalid))
+            detail = '; '.join(reasons) if reasons else 'see log for NSZ details'
+            raise GamePackageError(
+                f'NSZ could not validate the selected keys file ({self.key_file}): {detail}. '
+                'Use a complete prod.keys dumped from your console.')
 
     def find_largest_file(self, path) -> str:
         largest_file = {'name': None, 'size': 0}
