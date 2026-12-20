@@ -1,8 +1,12 @@
-# Interactive ASM Cheats Updater — รุ่นปรับปรุงรองรับไฟล์รุ่นใหม่ (Unofficial)
+# Interactive ASM Cheats Updater — รุ่นปรับปรุงรองรับไฟล์รุ่นใหม่ (Unofficial v1.1.4-compat.1)
 
 โปรเจกต์นี้สร้างใหม่จาก `zzpong/Interactive-ASM-Cheats-Updater` v1.1.4 โดยรวมงานปรับปรุงจาก
 `Eiffel2018/Interactive-ASM-Cheats-Updater` และ `AlexanderGatesDev/Interactive-ASM-Cheats-Updater`
 พร้อมแก้ไขเพิ่มเติมจากการตรวจ source code, library และ binary ด้วยตัวเอง
+
+- **Repo:** https://github.com/dzkkst/Interactive-ASM-Cheats-Updater
+- **ดาวน์โหลด EXE / Release notes:** https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/releases
+- **รายละเอียดการเปลี่ยนแปลงทั้งหมด:** ดู `CHANGELOG.md` (สำเนาใน `dist\CHANGELOG.md` เมื่อ build)
 
 ## สิ่งที่รองรับ/แก้ไข
 
@@ -41,14 +45,15 @@
 
 ## วิธีวางไฟล์คีย์ `prod.keys`
 
-ไม่มีไฟล์คีย์ฝังมาในโปรเจกต์หรือใน EXE (`prod.keys` / `keys.txt` อยู่ใน `.gitignore`)
+**มาตรฐานของรุ่นนี้คือใช้ไฟล์ชื่อ `prod.keys` เท่านั้น** — ไม่มีไฟล์คีย์ฝังมาในโปรเจกต์หรือใน EXE (`prod.keys` / `keys.txt` อยู่ใน `.gitignore` และไม่มีใน release assets)
 
-วางไฟล์คีย์ได้ที่ตำแหน่งใดตำแหน่งหนึ่งต่อไปนี้ (เรียงตามลำดับที่โปรแกรมค้นหา):
+วางไฟล์ `prod.keys` ได้ที่ตำแหน่งใดตำแหน่งหนึ่งต่อไปนี้ (เรียงตามลำดับที่โปรแกรมค้นหา):
 
 1. **โฟลเดอร์เดียวกับ EXE** เช่น `dist\prod.keys` (หรือโฟลเดอร์ release ที่คุณย้าย EXE ไป)
    - ถ้ารันจาก source: `Interactive ASM Cheats Updater\prod.keys`
 2. `%USERPROFILE%\.switch\prod.keys` (เช่น `C:\Users\DarkEagle\.switch\prod.keys`)
-3. `keys.txt` เดิมในโฟลเดอร์แอป (fallback สำหรับไฟล์เก่า; แนะนำให้ใช้ `prod.keys`)
+
+> `keys.txt` ในโฟลเดอร์แอปยังรองรับเป็น **legacy fallback** เพื่อความเข้ากันได้กับผู้ใช้เวอร์ชันเดิมเท่านั้น ไม่แนะนำและไม่ต้องใช้หากมี `prod.keys`
 
 หมายเหตุสำหรับคีย์รุ่นใหม่:
 - สำหรับ firmware 22.x/23.x ควรใช้ `prod.keys` ที่ได้จากเครื่องที่มีคีย์ครบ เช่น `master_key_15`/`master_key_16`,

@@ -4,6 +4,9 @@
 
 Unlocks your ability of updating ASM codes for Nintendo Switch.
 
+> **Unofficial compatibility fork (`v1.1.4-compat.1`)** maintained by [dzkkst](https://github.com/dzkkst), based on [zzpong v1.1.4](https://github.com/zzpong/Interactive-ASM-Cheats-Updater).
+> Windows EXE downloads and release notes: [GitHub Releases](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/releases). See [CHANGELOG.md](CHANGELOG.md) for the full change list. No key files are distributed.
+
 ![image](https://github.com/zzpong/Interactive-ASM-Cheats-Updater/blob/Active-Branch/program_capture.png)
 
 ## Table of Contents
