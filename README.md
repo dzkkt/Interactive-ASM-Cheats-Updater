@@ -1,11 +1,11 @@
 # Code Updater for Nintendo Switch
 
-![DeviceTag](https://img.shields.io/badge/device-switch-red.svg)  ![LanguageTag](https://img.shields.io/badge/language-python3.9+-blue.svg) [![Compatibility tests](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/actions/workflows/compatibility.yml/badge.svg?branch=Active-Branch)](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/actions/workflows/compatibility.yml)  ![LicenseTag](https://img.shields.io/badge/license-GPL_3.0-orange.svg)
+![DeviceTag](https://img.shields.io/badge/device-switch-red.svg)  ![LanguageTag](https://img.shields.io/badge/language-python3.9+-blue.svg) [![Compatibility tests](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/actions/workflows/compatibility.yml/badge.svg?branch=Active-Branch)](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/actions/workflows/compatibility.yml)  ![LicenseTag](https://img.shields.io/badge/license-GPL_3.0-orange.svg)
 
 Unlocks your ability of updating ASM codes for Nintendo Switch.
 
-> **Unofficial compatibility fork (`v1.1.4-compat.1`)** maintained by [dzkkst](https://github.com/dzkkst), based on [zzpong v1.1.4](https://github.com/zzpong/Interactive-ASM-Cheats-Updater).
-> Windows EXE downloads and release notes: [GitHub Releases](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/releases). See [CHANGELOG.md](CHANGELOG.md) for the full change list. No key files are distributed.
+> **Unofficial compatibility fork (`v1.1.4-compat.1`)** maintained by [dzkkt](https://github.com/dzkkt), based on [zzpong v1.1.4](https://github.com/zzpong/Interactive-ASM-Cheats-Updater).
+> Windows EXE downloads and release notes: [GitHub Releases](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/releases). See [CHANGELOG.md](CHANGELOG.md) for the full change list. No key files are distributed.
 
 ![image](program_capture.png)
 
@@ -85,7 +85,7 @@ If you need a Chinese version introduction, please refer [here](https://www.91tv
 
 ### Downloading
 
-Download the Windows builds (`main_en.exe`, `main_cn.exe`) and documentation from the [Releases page](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/releases). The packaged EXEs do not require Python. No key files are included: for encrypted packages (`.nsp`/`.nsz`/`.xci`/`.xcz`), place your own `prod.keys` next to the EXE (recommended) or in `%USERPROFILE%\.switch\prod.keys` (optional fallback). Direct NSO files and `.nup` archives need no keys.
+Download the Windows builds (`main_en.exe`, `main_cn.exe`) and documentation from the [Releases page](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/releases). The packaged EXEs do not require Python. No key files are included: for encrypted packages (`.nsp`/`.nsz`/`.xci`/`.xcz`), place your own `prod.keys` next to the EXE (recommended) or in `%USERPROFILE%\.switch\prod.keys` (optional fallback). Direct NSO files and `.nup` archives need no keys.
 
 ### Usage
 
@@ -194,7 +194,7 @@ python main_en.py
 
 3. Why this application repeating same title over and over again?
 
-    A: This can happen when Capstone fails to recognize the byte patterns. Check that the selected executable and build ID match your cheats. If the problem persists, [create an issue](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/issues/new).
+    A: This can happen when Capstone fails to recognize the byte patterns. Check that the selected executable and build ID match your cheats. If the problem persists, [create an issue](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/issues/new).
 
 4. What does "main file" stand for?
 
@@ -217,7 +217,7 @@ python main_en.py
 
 ## Contributing
 
-Feel free to dive in! For this fork, [open an issue](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/issues/new) or [submit PRs](https://github.com/dzkkst/Interactive-ASM-Cheats-Updater/pulls). The original upstream project is [zzpong/Interactive-ASM-Cheats-Updater](https://github.com/zzpong/Interactive-ASM-Cheats-Updater).
+Feel free to dive in! For this fork, [open an issue](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/issues/new) or [submit PRs](https://github.com/dzkkt/Interactive-ASM-Cheats-Updater/pulls). The original upstream project is [zzpong/Interactive-ASM-Cheats-Updater](https://github.com/zzpong/Interactive-ASM-Cheats-Updater).
 
 Thank you to the upstream contributors:
 

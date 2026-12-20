@@ -1,6 +1,6 @@
 # v1.1.4-compat.1 — Unofficial compatibility build (ZBIC/LZ4 NSO, NSZ 5 keys, NUP v1)
 
-> **Unofficial fork** maintained by [dzkkst](https://github.com/dzkkst), based on [zzpong/Interactive-ASM-Cheats-Updater](https://github.com/zzpong/Interactive-ASM-Cheats-Updater) v1.1.4 (GPL-3.0). This is not an official zzpong release. No key files are included in this release.
+> **Unofficial fork** maintained by [dzkkt](https://github.com/dzkkt), based on [zzpong/Interactive-ASM-Cheats-Updater](https://github.com/zzpong/Interactive-ASM-Cheats-Updater) v1.1.4 (GPL-3.0). This is not an official zzpong release. No key files are included in this release.
 
 ## Downloads
 

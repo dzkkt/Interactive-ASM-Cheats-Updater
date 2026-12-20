@@ -6,7 +6,7 @@ v1.1.4 (GPL-3.0).
 
 ## [1.1.4-compat.1] - 2026-12-21
 
-First public compatibility release of this fork (`dzkkst/Interactive-ASM-Cheats-Updater`).
+First public compatibility release of this fork (`dzkkt/Interactive-ASM-Cheats-Updater`).
 It combines ideas and code from the Eiffel2018 and AlexanderGatesDev forks with
 additional fixes found by source review and real-file testing.
 
